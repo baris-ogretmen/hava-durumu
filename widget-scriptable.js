@@ -1,11 +1,13 @@
 // Barış'ın Havası — iPhone ana ekran widget'ı (Scriptable uygulaması için)
 // Kurulum: App Store → "Scriptable" (ücretsiz) → + → bu metnin tamamını yapıştır → adı "Barışın Havası"
 // Ana ekran → boş yere basılı tut → + → Scriptable → Orta (veya Küçük) widget → widget'a dokun → Script: "Barışın Havası"
-// v1 · 2026-11-22
+// v2 · 2026-11-23
 
 const CIKIS = 8.5;   // evden çıkış (08:30)
 const DONUS = 17;    // okuldan dönüş (17:00)
-const ICLIK = 7;     // hissedilen bu dereceye ya da altına inerse "içliğini giy"
+const ICLIK = 12;    // gömlek altı içlik: hissedilen bu dereceye ya da altına inerse (Barış çok üşüyor)
+const ALT_ICLIK = 6; // pantolon altı içlik eşiği
+const SAC = true;    // saç hassas: en hafif çisentide bile şemsiye
 const SAYFA = "https://baris-ogretmen.github.io/hava-durumu/"; // widget'a dokununca açılan sayfa
 
 const URL = "https://api.open-meteo.com/v1/forecast?latitude=41.0036,40.9826&longitude=28.9034,28.6400" +
@@ -42,7 +44,7 @@ function hesapla(v, gunIndex) {
       mm: o.hourly.precipitation[i] || 0, kod: o.hourly.weather_code[i], hamle: o.hourly.wind_gusts_10m[i] });
     const e = H(ev), o = H(okul);
     const s = yolda ? { sic: Math.min(e.sic, o.sic), his: Math.min(e.his, o.his), ol: Math.max(e.ol, o.ol), mm: Math.max(e.mm, o.mm), kod: Math.max(e.kod, o.kod), hamle: Math.max(e.hamle, o.hamle) } : (okulda ? o : e);
-    s.h = h; s.yolda = yolda; s.yagar = s.ol >= 50 && (s.mm >= 0.2 || yagisKodu(s.kod));
+    s.h = h; s.yolda = yolda; s.yagar = SAC ? (s.ol >= 40 && (s.mm >= 0.1 || yagisKodu(s.kod))) : (s.ol >= 50 && (s.mm >= 0.2 || yagisKodu(s.kod)));
     sat.push(s);
   }
   const disari = sat.filter(s => s.h >= Math.floor(CIKIS) && s.h <= Math.ceil(DONUS + 1.5));
@@ -58,13 +60,15 @@ function hesapla(v, gunIndex) {
   let sem, icl;
   if (!yagan.length) sem = "🌂 Şemsiye almana gerek yok";
   else if (yagan.some(s => karMi(s.kod))) sem = "🌨️ Kar yağacak · " + aralik;
-  else if (mm < 0.6) sem = "🧥 Hafif çisenti, kapüşon yeter · " + aralik;
+  else if (mm < 0.6 && !SAC) sem = "🧥 Hafif çisenti, kapüşon yeter · " + aralik;
   else if (!yagan.some(s => s.yolda) && !r.some(([a, b]) => b === Math.floor(DONUS) || a === Math.ceil(CIKIS + 1))) sem = "🏫 Yağmur okuldayken · " + aralik;
   else sem = "☂️ Şemsiyeni al · " + aralik;
-  if (minHis <= 0) icl = "🥶 Çok soğuk! İçliğini giy (" + minHis + "°)";
-  else if (minHis <= ICLIK) icl = "🧣 İçliğini giy (hissedilen " + minHis + "°)";
+  const ust = minHis <= ICLIK, alt = minHis <= ALT_ICLIK;
+  if (ust && alt) icl = (minHis <= 0 ? "🥶 " : "🧣 ") + "Gömlek + pantolon altı içlik (" + minHis + "°)";
+  else if (ust) icl = "🧣 Gömlek altı içlik, pantolon altı gerekmez (" + minHis + "°)";
   else icl = "👕 İçliğe gerek yok (" + minHis + "°)";
-  return { gun, sem, icl, sabah, ogle, aksam, yagmurlu: yagan.length > 0 };
+  const mont = minHis <= 6 ? "🧥 Kalın mont" : (minHis <= 15 ? "🧥 Montunu al" : (minHis <= 20 ? "🧥 İnce mont" : "Mont gerekmez"));
+  return { gun, sem, icl, mont, sabah, ogle, aksam, yagmurlu: yagan.length > 0 };
 }
 
 async function main() {
@@ -90,7 +94,7 @@ async function main() {
   w.addSpacer(4);
   const t2 = w.addText(R.icl); t2.font = Font.boldSystemFont(kucuk ? 13 : 15); t2.textColor = Color.white(); t2.minimumScaleFactor = 0.7; t2.lineLimit = 2;
   w.addSpacer();
-  const t3 = w.addText("🌡️ Sabah " + R.sabah + "° · Öğlen " + R.ogle + "° · Akşam " + R.aksam + "°");
+  const t3 = w.addText(R.mont + " · 🌡️ " + R.sabah + "° / " + R.ogle + "° / " + R.aksam + "°");
   t3.font = Font.mediumSystemFont(kucuk ? 10 : 12); t3.textColor = new Color("#d7e4ff"); t3.minimumScaleFactor = 0.6; t3.lineLimit = 1;
 
   w.refreshAfterDate = new Date(Date.now() + 30 * 60 * 1000); // ~30 dk'da bir yenile (iOS kendi takvimine göre)

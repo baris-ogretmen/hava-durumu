@@ -17,10 +17,10 @@
 <style>
 :root{--z1:#0b2a66;--z2:#123f8f;--kart:rgba(255,255,255,.09);--cizgi:rgba(255,255,255,.14);--yazi:#eef4ff;--soluk:#a9bde0;--yesil:#34d399;--kirmizi:#f87171;--sari:#fcd34d;--mavi:#7cc7ff}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
-html,body{min-height:100%}
+html{background:#123f8f}html,body{min-height:100%}
 body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:var(--yazi);background:linear-gradient(170deg,#0a2257 0%,#123f8f 55%,#1d58b8 100%) fixed;padding:calc(env(safe-area-inset-top) + 14px) 14px calc(env(safe-area-inset-bottom) + 24px)}
-body.yagmurlu{background:linear-gradient(170deg,#1b2535 0%,#2c3e57 55%,#3d5578 100%) fixed}
-body.soguk{background:linear-gradient(170deg,#0b1d3a 0%,#1c3d6b 55%,#3b6aa3 100%) fixed}
+body.yagmurlu{background:linear-gradient(170deg,#1b2535 0%,#2c3e57 55%,#3d5578 100%)}
+body.soguk{background:linear-gradient(170deg,#0b1d3a 0%,#1c3d6b 55%,#3b6aa3 100%)}
 .kap{max-width:520px;margin:0 auto}
 header{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
 h1{font-size:22px;font-weight:800;letter-spacing:-.3px}
@@ -35,6 +35,12 @@ h1{font-size:22px;font-weight:800;letter-spacing:-.3px}
 .karar.evet{border-color:rgba(252,211,77,.6);background:linear-gradient(135deg,rgba(252,211,77,.20),rgba(255,255,255,.06))}
 .karar.hayir{border-color:rgba(52,211,153,.45);background:linear-gradient(135deg,rgba(52,211,153,.16),rgba(255,255,255,.05))}
 .karar.alarm{border-color:rgba(248,113,113,.7);background:linear-gradient(135deg,rgba(248,113,113,.25),rgba(255,255,255,.05))}
+.cipler{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 8px}
+.cip{border:1px solid var(--cizgi);background:rgba(255,255,255,.08);color:#fff;font:600 13px inherit;font-family:inherit;padding:7px 11px;border-radius:999px;cursor:pointer}
+.cip.aktif{background:#fff;color:#0b2a66}
+.kiysat{display:flex;gap:10px;align-items:flex-start;padding:7px 0;border-top:1px solid var(--cizgi);font-size:15px;line-height:1.4}
+.kiysat .ki{font-size:20px;width:26px;text-align:center}
+.kiysat .kb{color:#cfe0ff}
 .vurgu{color:#fff;background:rgba(255,255,255,.16);padding:1px 7px;border-radius:7px;font-weight:800;white-space:nowrap}
 .yol{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
 .dilim{background:var(--kart);border:1px solid var(--cizgi);border-radius:18px;padding:12px 8px;text-align:center}
@@ -81,15 +87,18 @@ h1{font-size:22px;font-weight:800;letter-spacing:-.3px}
   <main id="icerik"><div class="yukleniyor"><div class="ik">⛅</div><p>Hava bilgisi alınıyor…</p></div></main>
   <div class="durum" id="durum"></div>
 </div>
-<button class="surum" id="surumRozet" onclick="ayarAc()">v1 ✓</button>
+<button class="surum" id="surumRozet" onclick="ayarAc()">v2 ✓</button>
 
 <div class="modal" id="ayarModal" onclick="if(event.target===this)ayarKapat()">
   <div class="pencere">
     <h2>⚙️ Ayarlar</h2>
     <label>Evden çıkış saati <input type="time" id="aCikis"></label>
     <label>Okuldan dönüş saati <input type="time" id="aDonus"></label>
-    <label>İçlik eşiği (hissedilen °C) <input type="number" id="aIclik" step="1"></label>
-    <p>Hissedilen sıcaklık yolda bu değere ya da altına inerse "İçliğini giy" der. Varsayılan 7°.</p>
+    <label>Gömlek altı içlik eşiği (hissedilen °C) <input type="number" id="aIclik" step="1"></label>
+    <label>Pantolon altı içlik eşiği (hissedilen °C) <input type="number" id="aAlt" step="1"></label>
+    <label>🥶 Çok üşüyorum <input type="checkbox" id="aUsuyen" onchange="aIclik.value=this.checked?12:8;aAlt.value=this.checked?6:2" style="width:24px;height:24px"></label>
+    <label>💇 Saçım hassas (kapatıcı kullanıyorum) <input type="checkbox" id="aSac" style="width:24px;height:24px"></label>
+    <p>Yolda hissedilen sıcaklık eşiğe ya da altına inerse o içliği giy der. Varsayılan: gömlek altı 12°, pantolon altı 6° (üşüyen biri için). "Saçım hassas" açıkken en hafif çisentide bile şemsiye der; "kapüşon yeter" demez.</p>
     <div style="text-align:center;margin-top:8px"><button class="dugme" onclick="ayarKaydet()">💾 Kaydet</button><button class="dugme" onclick="ayarKapat()">Kapat</button></div>
     <h2 style="margin-top:20px">📲 Ana ekrana ekle</h2>
     <p><b>iPhone (Chrome):</b> sağ üstteki Paylaş düğmesi → <b>Ana Ekrana Ekle</b>. Safari'de de aynı yerden yapılır. Uygulama gibi tam ekran açılır.</p>
@@ -102,10 +111,13 @@ h1{font-size:22px;font-weight:800;letter-spacing:-.3px}
 
 <script>
 /* ===== Barış'ın Havası · v1 ===== */
-const APP={surum:1,tarih:'2026-11-22',satir:271,kb:129,onceki:{surum:0,satir:0,kb:0},yenilikler:['İlk sürüm: içlik, şemsiye, saat saat yağmur, sabah-okul-akşam dilimleri']};
+const APP={surum:2,tarih:'2026-11-23',satir:311,kb:133,onceki:{surum:1,satir:271,kb:129},yenilikler:['Ne giyeceksin? kartı (takım elbise / gömlek / günlük)','Gömlek altı ve pantolon altı içlik ayrı','Çok üşüyorum modu (eşikler 12° / 6°)','Saçım hassas modu: en hafif çisentide bile şemsiye','Öğretmenler Günü kutlaması']};
 const YER={ev:{ad:'Zeytinburnu',lat:41.0036,lon:28.9034},okul:{ad:'Beylikdüzü',lat:40.9826,lon:28.6400}};
-const VARS={cikis:'08:30',donus:'17:00',iclik:7};
-function ayar(){try{return Object.assign({},VARS,JSON.parse(localStorage.getItem('bh_ayar')||'{}'))}catch(e){return {...VARS}}}
+const VARS={cikis:'08:30',donus:'17:00',iclik:12,alt:6,usuyen:true,sac:true};
+function ayar(){try{const k=JSON.parse(localStorage.getItem('bh_ayar')||'{}'); if(!k.v2){ if(k.iclik===7)delete k.iclik; } return Object.assign({},VARS,k)}catch(e){return {...VARS}}}
+const KIYAFET={takim:'👔 Takım elbise',gomlek:'👕 Gömlek-pantolon',gunluk:'🧥 Günlük / spor'};
+function kiyafetAl(gun){return localStorage.getItem('bh_kiyafet_'+gun)||localStorage.getItem('bh_kiyafet_son')||'gomlek'}
+function kiyafetSec(k){const g=hesapla(SECILI).gun; localStorage.setItem('bh_kiyafet_'+g,k); localStorage.setItem('bh_kiyafet_son',k); ciz();}
 const GUNLER=['Pazar','Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi'];
 const AYLAR=['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
 let VERI=null, SECILI=null;
@@ -140,7 +152,7 @@ function gunSatirlari(gunIndex){
     if(yolda){ s={sic:Math.min(e.sic,o.sic),his:Math.min(e.his,o.his),ol:Math.max(e.ol,o.ol),mm:Math.max(e.mm,o.mm),kod:Math.max(e.kod,o.kod),ruz:Math.max(e.ruz,o.ruz),hamle:Math.max(e.hamle,o.hamle)}; }
     else s=okulda?o:e;
     s.h=h; s.yolda=yolda; s.okulda=okulda;
-    s.yagar = s.ol>=50 && (s.mm>=0.2 || yagisKodu(s.kod));
+    s.yagar = a.sac ? (s.ol>=40 && (s.mm>=0.1 || yagisKodu(s.kod))) : (s.ol>=50 && (s.mm>=0.2 || yagisKodu(s.kod)));
     sat.push(s);
   }
   return {gun,sat,cik,don};
@@ -167,15 +179,39 @@ function hesapla(gunIndex){
     const r=araliklar(yagan.map(s=>s.h)); const ilk=r[0][0];
     const yolaDenk=yagan.some(s=>s.yolda)||r.some(([a,b])=>b===Math.floor(don)||a===Math.ceil(cik+1)); // yağmur yol saatine bitişikse de yol sayılır
     if(kar) R.sem={tur:'alarm',ik:'🌨️',bas:'Kar yağacak. Şemsiyeni al, sıkı giyin.',alt:'Kar saatleri: <span class="vurgu">'+aralikYazi(r)+'</span>'+(yolaDenk?' — yol saatine denk geliyor, vesaitlerde gecikme olabilir.':'')};
+    else if(toplamMm<0.6 && a.sac) R.sem={tur:'evet',ik:'☂️',bas:'Şemsiyeni al. Hafif çiseleyecek ama saçın için risk alma.',alt:'Çisenti saatleri: <span class="vurgu">'+aralikYazi(r)+'</span>'+(yolaDenk?'<br>⚠️ Yol saatine denk geliyor.':'')};
     else if(toplamMm<0.6) R.sem={tur:'hayir',ik:'🧥',bas:'Hafif çiseleyecek; kapüşon yeter, şemsiye şart değil.',alt:'Çisenti saatleri: <span class="vurgu">'+aralikYazi(r)+'</span>'};
     else R.sem={tur:'evet',ik:'☂️',bas:'Şemsiyeni al. Yağmur '+gunAdi(ilk)+' yağacak.',alt:'Yağmur saatleri: <span class="vurgu">'+aralikYazi(r)+'</span>'+(yolaDenk?'<br>⚠️ Yol saatine denk geliyor.':'<br>Okuldayken yağıyor; yol saatlerin kuru.')};
     if(R.sem.tur==='evet'&&!yolaDenk){ R.sem.bas='Yağmur '+gunAdi(ilk)+' yağacak ama sen okulda olacaksın.'; R.sem.alt='Yağmur saatleri: <span class="vurgu">'+aralikYazi(r)+'</span><br>Yolda yağmıyor; şemsiye istersen çantaya at, şart değil.'; R.sem.tur='hayir'; R.sem.ik='🏫'; }
   }
-  // İÇLİK
-  const esik=+a.iclik;
-  if(minHis<=0) R.icl={tur:'alarm',ik:'🥶',bas:'Barış, hava çok soğuk olacak. İçliğini giy.',alt:'Yolda hissedilen <span class="vurgu">'+Math.round(minHis)+'°</span>. Atkı ve eldiven de al.'};
-  else if(minHis<=esik) R.icl={tur:'evet',ik:'🧣',bas:'Barış, içliğini giy.',alt:'Yolda hissedilen sıcaklık <span class="vurgu">'+Math.round(minHis)+'°</span>'+(minHis<=3?' — atkı da iyi olur.':'')};
-  else R.icl={tur:'hayir',ik:'👕',bas:'Barış, içlik giymene gerek yok.',alt:'Yolda hissedilen en düşük <span class="vurgu">'+Math.round(minHis)+'°</span>'+(minHis<=12?' — montun yeter.':(minHis>=20?' — ince giyin.':''))};
+  // İÇLİK + KIYAFET (gömlek altı / pantolon altı ayrı)
+  const T=Math.round(minHis), us=!!a.usuyen, kf=kiyafetAl(gun);
+  const ustE=+a.iclik, altE=+a.alt;
+  const ust=T<=ustE, alt=T<=altE;
+  let bas;
+  if(ust&&alt) bas='Barış, gömleğin altına da pantolonun altına da içlik giy.';
+  else if(ust) bas='Barış, gömleğin altına içlik giy. Pantolonun altına gerek yok.';
+  else bas='Barış, içlik giymene gerek yok.'+(T<=ustE+3?' Atlet yeter.':'');
+  if(T<=0) bas='Barış, hava çok soğuk olacak! '+bas.replace('Barış, g','G').replace('Barış, i','İ');
+  R.icl={tur:T<=0?'alarm':(ust?'evet':'hayir'),ik:T<=0?'🥶':(ust?'🧣':'👕'),bas,alt:'Yolda (durakta, vesait aktarmalarında) hissedilen en düşük <span class="vurgu">'+T+'°</span>'};
+  // kıyafet önerisi
+  const satirlar=[];
+  const dis = T<=6?'kalın montunu (kabanını)':(T<=(us?15:13)?'montunu':(T<=(us?20:18)?'ince montunu ya da hırkanı':''));
+  if(kf==='takim'){
+    satirlar.push(['👔','Takım elbise', dis ? 'Tek başına yetmez; üstüne <b>'+dis+'</b> al.' : 'Takım elbise yeterli, mont gerekmez.']);
+    satirlar.push(['👕','Gömlek altı', ust?'<b>İnce içlik</b> giy (ceketin altında belli olmaz). Atlet yetmez.':'Atlet yeter.']);
+  } else if(kf==='gomlek'){
+    satirlar.push(['👕','Gömlek altı', ust?'<b>İçlik</b> giy, atlet yetmez.':'Atlet yeter.']);
+    satirlar.push(['🧥','Üstüne', dis?'<b>'+dis.charAt(0).toUpperCase()+dis.slice(1)+'</b> al'+(T<=10?'; altına kazak/hırka iyi olur.':'.'):'Mont gerekmez.']);
+  } else {
+    satirlar.push(['👕','Üst', ust?'<b>İçlik</b> + kazak/sweatshirt':'Tişört üstüne sweatshirt yeter.']);
+    satirlar.push(['🧥','Üstüne', dis?'<b>'+dis.charAt(0).toUpperCase()+dis.slice(1)+'</b> al.':'Mont gerekmez.']);
+  }
+  satirlar.push(['👖','Pantolon altı', alt?'<b>İçlik (tayt)</b> giy.':'İçlik gerekmez.']);
+  const aks=[]; if(T<=(us?6:4))aks.push('atkı'); if(T<=(us?3:1))aks.push('eldiven'); if(T<=(us?2:0))aks.push('bere');
+  if(aks.length) satirlar.push(['🧤','Yanına', aks.join(', ')+' al.']);
+  if(yagan.some(s=>s.yolda)) satirlar.push(['👞','Ayakkabı','Yağmur yolda yakalayacak; su geçirmeyen ayakkabı giy.']);
+  R.kiyafet={kf,satirlar};
   // dilimler
   const ort=(arr,k)=>arr.length?arr.reduce((t,s)=>t+s[k],0)/arr.length:NaN;
   const dil=(ad,a1,a2,yer,etiket)=>{const x=sat.filter(s=>s.h>=a1&&s.h<a2); const kotu=x.find(s=>s.yagar)||x.reduce((m,s)=>s.kod>m.kod?s:m,x[0]||{kod:0});
@@ -185,6 +221,7 @@ function hesapla(gunIndex){
   R.ekler=[];
   if(maxHamle>=60) R.ekler.push('💨 <b>Fırtına gibi rüzgâr</b> (hamleler '+Math.round(maxHamle)+' km/s). Şemsiye ters döner; kapüşonlu mont daha iyi. Vapur/deniz seferleri aksayabilir.');
   else if(maxHamle>=40) R.ekler.push('💨 <b>Rüzgâr sert</b> (hamleler '+Math.round(maxHamle)+' km/s). Durakta beklerken soğuk daha çok hissedilir.');
+  if(a.sac&&yagan.some(s=>s.yolda)&&maxHamle>=40) R.ekler.push('💇 Rüzgârla yağmur yandan gelecek. Şemsiyeyi rüzgâra doğru alçak tut; durakta mümkünse kapalı yerde bekle.');
   const maxS=Math.max(...disari.map(s=>s.sic)), minS=Math.min(...disari.map(s=>s.sic));
   if(maxS-minS>=7) R.ekler.push('🌡️ Gün içinde sıcaklık çok değişiyor ('+Math.round(minS)+'° → '+Math.round(maxS)+'°). Kat kat giyin, çıkarıp çantaya koyabileceğin şey seç.');
   if(sat.some(s=>s.kod===45||s.kod===48)&&yol.some(s=>s.kod===45||s.kod===48)) R.ekler.push('🌫️ Yol saatinde sis var; trafik yavaş olabilir, biraz erken çık.');
@@ -200,10 +237,13 @@ function ciz(){
   document.getElementById('bYarin').classList.toggle('aktif',SECILI===1);
   const saat=new Date().getHours();
   document.getElementById('selam').textContent=(saat<12?'Günaydın':saat<18?'İyi günler':'İyi akşamlar')+' Barış';
+  if(R.gun.slice(5)==='11-24') document.getElementById('tarih').textContent+=' · 🌹 Öğretmenler Günün kutlu olsun';
   document.body.classList.toggle('yagmurlu',R.yagan.length>0);
   document.body.classList.toggle('soguk',!R.yagan.length&&R.minHis<=Number(ayar().iclik));
   const kart=k=>'<div class="karar '+k.tur+'"><div class="ik">'+k.ik+'</div><div><div class="bas">'+k.bas+'</div><div class="alt">'+k.alt+'</div></div></div>';
   let h=kart(R.sem)+kart(R.icl);
+  h+='<div class="karar kiy"><div style="width:100%"><div class="bas" style="font-size:17px">Ne giyeceksin?</div><div class="cipler">'+Object.entries(KIYAFET).map(([k,v])=>'<button class="cip'+(k===R.kiyafet.kf?' aktif':'')+'" onclick="kiyafetSec(\''+k+'\')">'+v+'</button>').join('')+'</div>'+
+    R.kiyafet.satirlar.map(([i,b,t])=>'<div class="kiysat"><span class="ki">'+i+'</span><span><b class="kb">'+b+':</b> '+t+'</span></div>').join('')+'</div></div>';
   h+='<div class="yol">'+R.dilimler.map(x=>'<div class="dilim"><div class="ad">'+x.ad+'</div><div class="saat">'+x.saat+'</div><div class="em">'+x.em+'</div><div class="der">'+x.der+'°</div><div class="his">hissedilen '+x.his+'°</div></div>').join('')+'</div>';
   h+='<div class="bolum">Saat saat</div><div class="serit" id="serit">'+R.sat.filter(s=>s.h>=6&&s.h<=21).map(s=>
     '<div class="saatk'+(s.yolda?' yol-saat':'')+(s.yagar?' yagar':'')+'" data-h="'+s.h+'"><div class="s">'+String(s.h).padStart(2,'0')+'</div><div class="e">'+ikon(s.kod,s.h>=18||s.h<7)+'</div><div class="d">'+Math.round(s.sic)+'°</div><div class="y">'+(s.yagar?(karMi(s.kod)?'kar':'yağmur'):'')+'</div></div>').join('')+'</div>';
@@ -243,11 +283,11 @@ function secimBelirle(){
   // eski veri: bugünün indeksi kaydırılmış olabilir
   if(VERI&&!gunGuncel()){const i=VERI[0].hourly.time.findIndex(t=>t.startsWith(bugunStr())); if(i>0)SECILI=Math.min(2,i/24+SECILI);}
 }
-function ayarAc(){const a=ayar();aCikis.value=a.cikis;aDonus.value=a.donus;aIclik.value=a.iclik;
+function ayarAc(){const a=ayar();aCikis.value=a.cikis;aDonus.value=a.donus;aIclik.value=a.iclik;aAlt.value=a.alt;aUsuyen.checked=!!a.usuyen;aSac.checked=!!a.sac;
   surumBilgi.innerHTML='Sürüm v'+APP.surum+' ('+APP.tarih+') · Kod: '+APP.satir+' satır · '+APP.kb+' KB<br>Yenilikler: '+APP.yenilikler.join(', ');
   ayarModal.classList.add('acik')}
 function ayarKapat(){ayarModal.classList.remove('acik')}
-function ayarKaydet(){localStorage.setItem('bh_ayar',JSON.stringify({cikis:aCikis.value||VARS.cikis,donus:aDonus.value||VARS.donus,iclik:+aIclik.value||VARS.iclik}));ayarKapat();SECILI=null;secimBelirle();ciz()}
+function ayarKaydet(){localStorage.setItem('bh_ayar',JSON.stringify({v2:1,cikis:aCikis.value||VARS.cikis,donus:aDonus.value||VARS.donus,iclik:aIclik.value===''?VARS.iclik:+aIclik.value,alt:aAlt.value===''?VARS.alt:+aAlt.value,usuyen:aUsuyen.checked,sac:aSac.checked}));ayarKapat();SECILI=null;secimBelirle();ciz()}
 
 /* Demo verisi (internetsiz deneme / ?demo=1) — yağmurlu ve soğuk örnek gün */
 function demoVeri(){
