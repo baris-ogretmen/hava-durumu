@@ -25,8 +25,8 @@ body.soguk{background:linear-gradient(170deg,#0b1d3a 0%,#1c3d6b 55%,#3b6aa3 100%
 header{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
 h1{font-size:22px;font-weight:800;letter-spacing:-.3px}
 .tarih{color:var(--soluk);font-size:14px;margin-top:2px}
-.gun-sec{display:flex;background:rgba(0,0,0,.25);border-radius:999px;padding:3px}
-.gun-sec button{border:0;background:none;color:var(--soluk);font:600 14px inherit;font-family:inherit;padding:8px 14px;border-radius:999px;cursor:pointer}
+.gun-sec{display:grid;grid-template-columns:repeat(4,1fr);background:rgba(0,0,0,.25);border-radius:999px;padding:3px;margin:0 0 12px}
+.gun-sec button{border:0;background:none;color:var(--soluk);font:600 14px inherit;font-family:inherit;padding:9px 4px;border-radius:999px;cursor:pointer}
 .gun-sec button.aktif{background:#fff;color:#0b2a66}
 .karar{border-radius:22px;padding:18px 18px 16px;margin-bottom:12px;background:var(--kart);border:1px solid var(--cizgi);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);display:flex;gap:14px;align-items:flex-start}
 .karar .ik{font-size:40px;line-height:1;flex:0 0 auto}
@@ -41,6 +41,13 @@ h1{font-size:22px;font-weight:800;letter-spacing:-.3px}
 .kiysat{display:flex;gap:10px;align-items:flex-start;padding:7px 0;border-top:1px solid var(--cizgi);font-size:15px;line-height:1.4}
 .kiysat .ki{font-size:20px;width:26px;text-align:center}
 .kiysat .kb{color:#cfe0ff}
+.guven{font-size:13px;color:var(--soluk);margin:-4px 6px 12px;line-height:1.45}
+.hafta{display:flex;flex-direction:column;gap:8px}
+.hsat{display:grid;grid-template-columns:84px 34px 1fr 64px;gap:8px;align-items:center;background:var(--kart);border:1px solid var(--cizgi);border-radius:16px;padding:11px 12px;cursor:pointer}
+.hsat .hg{font-weight:800;font-size:15px}.hsat .ht{font-size:11px;color:var(--soluk)}
+.hsat .he{font-size:26px;text-align:center}.hsat .hk{font-size:13.5px;line-height:1.4}
+.hsat .hd{text-align:right;font-weight:800;font-size:15px}.hsat .hd small{display:block;font-weight:600;color:var(--soluk);font-size:11px}
+.hsat.yag{border-color:rgba(252,211,77,.55)}
 .vurgu{color:#fff;background:rgba(255,255,255,.16);padding:1px 7px;border-radius:7px;font-weight:800;white-space:nowrap}
 .yol{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
 .dilim{background:var(--kart);border:1px solid var(--cizgi);border-radius:18px;padding:12px 8px;text-align:center}
@@ -82,12 +89,12 @@ h1{font-size:22px;font-weight:800;letter-spacing:-.3px}
 <div class="kap">
   <header>
     <div><h1 id="selam">Barış'ın Havası</h1><div class="tarih" id="tarih"></div></div>
-    <div class="gun-sec"><button id="bBugun" onclick="gunSec(0)">Bugün</button><button id="bYarin" onclick="gunSec(1)">Yarın</button></div>
   </header>
+  <div class="gun-sec"><button id="bBugun" onclick="gunSec(0)">Bugün</button><button id="bYarin" onclick="gunSec(1)">Yarın</button><button id="bUc" onclick="gunSec(2)">3. gün</button><button id="bHafta" onclick="gunSec('hafta')">📅 Hafta</button></div>
   <main id="icerik"><div class="yukleniyor"><div class="ik">⛅</div><p>Hava bilgisi alınıyor…</p></div></main>
   <div class="durum" id="durum"></div>
 </div>
-<button class="surum" id="surumRozet" onclick="ayarAc()">v2 ✓</button>
+<button class="surum" id="surumRozet" onclick="ayarAc()">v3 ✓</button>
 
 <div class="modal" id="ayarModal" onclick="if(event.target===this)ayarKapat()">
   <div class="pencere">
@@ -111,7 +118,7 @@ h1{font-size:22px;font-weight:800;letter-spacing:-.3px}
 
 <script>
 /* ===== Barış'ın Havası · v1 ===== */
-const APP={surum:2,tarih:'2026-11-23',satir:311,kb:133,onceki:{surum:1,satir:271,kb:129},yenilikler:['Ne giyeceksin? kartı (takım elbise / gömlek / günlük)','Gömlek altı ve pantolon altı içlik ayrı','Çok üşüyorum modu (eşikler 12° / 6°)','Saçım hassas modu: en hafif çisentide bile şemsiye','Öğretmenler Günü kutlaması']};
+const APP={surum:3,tarih:'2026-11-25',satir:385,kb:140,onceki:{surum:2,satir:311,kb:133},yenilikler:['3. gün sekmesi ve 8 günlük Hafta görünümü','4 hava modelinin ortak kararı (Avrupa ECMWF, Alman ICON, Amerikan GFS, en iyi eşleşme)','Güven satırı: modeller hemfikir mi','Ne giyeceksin? kartı (takım elbise / gömlek / günlük)','Gömlek altı ve pantolon altı içlik ayrı','Çok üşüyorum modu (eşikler 12° / 6°)','Saçım hassas modu: en hafif çisentide bile şemsiye','Öğretmenler Günü kutlaması']};
 const YER={ev:{ad:'Zeytinburnu',lat:41.0036,lon:28.9034},okul:{ad:'Beylikdüzü',lat:40.9826,lon:28.6400}};
 const VARS={cikis:'08:30',donus:'17:00',iclik:12,alt:6,usuyen:true,sac:true};
 function ayar(){try{const k=JSON.parse(localStorage.getItem('bh_ayar')||'{}'); if(!k.v2){ if(k.iclik===7)delete k.iclik; } return Object.assign({},VARS,k)}catch(e){return {...VARS}}}
@@ -123,7 +130,28 @@ const AYLAR=['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağusto
 let VERI=null, SECILI=null;
 
 const URL_API='https://api.open-meteo.com/v1/forecast?latitude='+YER.ev.lat+','+YER.okul.lat+'&longitude='+YER.ev.lon+','+YER.okul.lon+
- '&hourly=temperature_2m,apparent_temperature,precipitation_probability,precipitation,weather_code,wind_speed_10m,wind_gusts_10m&timezone=Europe%2FIstanbul&forecast_days=3';
+ '&hourly=temperature_2m,apparent_temperature,precipitation_probability,precipitation,weather_code,wind_speed_10m,wind_gusts_10m&timezone=Europe%2FIstanbul&forecast_days=8';
+/* İsabet için 4 hava modeli birlikte sorulur; çoğunluk ne diyorsa karar odur. Olmazsa tek modele düşer. */
+const MODELLER='best_match,ecmwf_ifs025,icon_seamless,gfs_seamless';
+const URL_COKLU=URL_API+'&models='+MODELLER;
+const DEGISKENLER=['temperature_2m','apparent_temperature','precipitation_probability','precipitation','weather_code','wind_speed_10m','wind_gusts_10m'];
+function normalle(o){
+  const h=o.hourly; if(!h||h._n)return o;
+  const ms=[...new Set(Object.keys(h).filter(k=>k.startsWith('temperature_2m_')).map(k=>k.slice(15)))];
+  if(!ms.length){ h._n=1; h._mm=(h.precipitation||[]).map(v=>[v??0]); return o; }
+  const med=a=>{a=a.filter(v=>v!=null&&!isNaN(v)).sort((x,y)=>x-y); if(!a.length)return null; const m=a.length>>1; return a.length%2?a[m]:(a[m-1]+a[m])/2;};
+  const out={time:h.time,_n:ms.length,_modeller:ms};
+  DEGISKENLER.forEach(v=>{ out[v]=h.time.map((_,i)=>{
+    if(v==='precipitation_probability'){ const c=[h[v],...ms.map(m=>h[v+'_'+m])].filter(Array.isArray).map(x=>x[i]).filter(x=>x!=null); return c.length?Math.max(...c):0; }
+    const vals=ms.map(m=>Array.isArray(h[v+'_'+m])?h[v+'_'+m][i]:null).filter(x=>x!=null);
+    if(v==='weather_code'){ vals.sort((a,b)=>a-b); return vals.length?vals[vals.length>>1]:0; }
+    return med(vals); }); });
+  // boş kalan saatleri (uzak günlerde bazı modeller yok) komşu saatle doldur
+  ['temperature_2m','apparent_temperature','wind_speed_10m','wind_gusts_10m','precipitation'].forEach(v=>{let son=null; out[v]=out[v].map(x=>x==null?(son??0):(son=x));});
+  out._mm=h.time.map((_,i)=>ms.map(m=>Array.isArray(h['precipitation_'+m])?h['precipitation_'+m][i]:null).filter(x=>x!=null));
+  o.hourly=out; return o;
+}
+function gunSayisi(){return VERI?Math.floor(VERI[0].hourly.time.length/24):0}
 
 function saatNo(s){const [h,m]=s.split(':').map(Number);return h+m/60}
 function ikon(k,gece){
@@ -147,12 +175,15 @@ function gunSatirlari(gunIndex){
     // yolculukta iki yer de önemli → kötü olanı al; okulda Beylikdüzü; geri kalan ev
     const yolda=(h>=Math.floor(cik)-0&&h<=Math.ceil(cik+1))||(h>=Math.floor(don)&&h<=Math.ceil(don+1.5));
     const okulda=!yolda&&h>cik&&h<don;
-    const H=o=>({sic:o.hourly.temperature_2m[i],his:o.hourly.apparent_temperature[i],ol:o.hourly.precipitation_probability[i]??0,mm:o.hourly.precipitation[i]??0,kod:o.hourly.weather_code[i],ruz:o.hourly.wind_speed_10m[i],hamle:o.hourly.wind_gusts_10m[i]});
+    const H=o=>({mmArr:(o.hourly._mm&&o.hourly._mm[i])||[o.hourly.precipitation[i]??0],sic:o.hourly.temperature_2m[i],his:o.hourly.apparent_temperature[i],ol:o.hourly.precipitation_probability[i]??0,mm:o.hourly.precipitation[i]??0,kod:o.hourly.weather_code[i],ruz:o.hourly.wind_speed_10m[i],hamle:o.hourly.wind_gusts_10m[i]});
     const e=H(ev),o=H(okul); let s;
-    if(yolda){ s={sic:Math.min(e.sic,o.sic),his:Math.min(e.his,o.his),ol:Math.max(e.ol,o.ol),mm:Math.max(e.mm,o.mm),kod:Math.max(e.kod,o.kod),ruz:Math.max(e.ruz,o.ruz),hamle:Math.max(e.hamle,o.hamle)}; }
+    if(yolda){ const thr0=a.sac?0.1:0.2, oyE=e.mmArr.filter(v=>v>=thr0).length/(e.mmArr.length||1), oyO=o.mmArr.filter(v=>v>=thr0).length/(o.mmArr.length||1); s={mmArr:(oyE>=oyO?e:o).mmArr,sic:Math.min(e.sic,o.sic),his:Math.min(e.his,o.his),ol:Math.max(e.ol,o.ol),mm:Math.max(e.mm,o.mm),kod:Math.max(e.kod,o.kod),ruz:Math.max(e.ruz,o.ruz),hamle:Math.max(e.hamle,o.hamle)}; }
     else s=okulda?o:e;
     s.h=h; s.yolda=yolda; s.okulda=okulda;
-    s.yagar = a.sac ? (s.ol>=40 && (s.mm>=0.1 || yagisKodu(s.kod))) : (s.ol>=50 && (s.mm>=0.2 || yagisKodu(s.kod)));
+    const thr=a.sac?0.1:0.2, pE=a.sac?40:50, n=s.mmArr.length, oy=s.mmArr.filter(v=>v>=thr).length;
+    if(n>1){ s.yagar = oy*2>=n || (a.sac && oy>=1 && s.ol>=pE); s.uyum=Math.max(oy,n-oy)/n; s.oy=oy; s.n=n; }
+    else { s.yagar = a.sac ? (s.ol>=40 && (s.mm>=0.1 || yagisKodu(s.kod))) : (s.ol>=50 && (s.mm>=0.2 || yagisKodu(s.kod))); s.uyum=1; s.n=1; }
+    if(s.yagar && !yagisKodu(s.kod)) s.kod=61;
     sat.push(s);
   }
   return {gun,sat,cik,don};
@@ -172,7 +203,15 @@ function hesapla(gunIndex){
   const kar=yagan.some(s=>karMi(s.kod));
   const minHis=Math.min(...yol.map(s=>s.his));
   const maxHamle=Math.max(...disari.map(s=>s.hamle));
-  const R={gun,sat,cik,don,yagan,toplamMm,kar,minHis,maxHamle};
+  const R={gun,sat,cik,don,yagan,toplamMm,kar,minHis,maxHamle,gi:gunIndex};
+  // GÜVEN: modeller dışarıdaki saatlerde ne kadar hemfikir?
+  const nM=Math.max(...disari.map(s=>s.n||1)); const uy=Math.min(...disari.map(s=>s.uyum??1));
+  const ayrik=disari.filter(s=>s.n>1&&s.uyum<0.75);
+  let g='';
+  if(nM>1) g = ayrik.length ? '⚠️ Modeller bazı saatlerde ayrışıyor ('+ayrik.map(s=>String(s.h).padStart(2,'0')).slice(0,4).join(', ')+'); karar güvenli tarafta verildi.' : '✔ '+nM+' hava modelinin hepsi aynı şeyi söylüyor.';
+  if(gunIndex===2) g+=(g?' ':'')+'3. gün tahmini genelde tutar; o sabah bir daha bak.';
+  if(gunIndex>=3) g+=(g?' ':'')+'Uzak gün: planlaman için. Kesin karar 1–2 gün önce netleşir, o gün sabah tekrar bak.';
+  R.guven=g;
   // ŞEMSİYE
   if(!yagan.length){ R.sem={tur:'hayir',ik:'🌂',bas:'Barış, şemsiye almana gerek yok.',alt:'Gün boyu, '+ss(Math.floor(cik))+'–'+ss(Math.ceil(don+1.5))+' arası yağmur beklenmiyor.'}; }
   else{
@@ -231,17 +270,21 @@ function hesapla(gunIndex){
 
 function ciz(){
   if(!VERI)return;
+  const gs=gunSayisi(); const d3=new Date(VERI[0].hourly.time[48]+':00');
+  document.getElementById('bUc').textContent=isNaN(d3)?'3. gün':GUNLER[d3.getDay()];
+  ['bBugun','bYarin','bUc'].forEach((id,i)=>document.getElementById(id).classList.toggle('aktif',SECILI===i));
+  document.getElementById('bHafta').classList.toggle('aktif',SECILI==='hafta');
+  if(SECILI==='hafta'){ haftaCiz(gs); return; }
+  if(SECILI>=gs)SECILI=gs-1;
   const R=hesapla(SECILI); const d=new Date(R.gun+'T12:00');
-  document.getElementById('tarih').textContent=(SECILI?'Yarın · ':'Bugün · ')+d.getDate()+' '+AYLAR[d.getMonth()]+' '+GUNLER[d.getDay()];
-  document.getElementById('bBugun').classList.toggle('aktif',SECILI===0);
-  document.getElementById('bYarin').classList.toggle('aktif',SECILI===1);
+  document.getElementById('tarih').textContent=(SECILI===0?'Bugün · ':SECILI===1?'Yarın · ':'')+d.getDate()+' '+AYLAR[d.getMonth()]+' '+GUNLER[d.getDay()];
   const saat=new Date().getHours();
   document.getElementById('selam').textContent=(saat<12?'Günaydın':saat<18?'İyi günler':'İyi akşamlar')+' Barış';
   if(R.gun.slice(5)==='11-24') document.getElementById('tarih').textContent+=' · 🌹 Öğretmenler Günün kutlu olsun';
   document.body.classList.toggle('yagmurlu',R.yagan.length>0);
   document.body.classList.toggle('soguk',!R.yagan.length&&R.minHis<=Number(ayar().iclik));
   const kart=k=>'<div class="karar '+k.tur+'"><div class="ik">'+k.ik+'</div><div><div class="bas">'+k.bas+'</div><div class="alt">'+k.alt+'</div></div></div>';
-  let h=kart(R.sem)+kart(R.icl);
+  let h=kart(R.sem)+(R.guven?'<div class="guven">'+R.guven+'</div>':'')+kart(R.icl);
   h+='<div class="karar kiy"><div style="width:100%"><div class="bas" style="font-size:17px">Ne giyeceksin?</div><div class="cipler">'+Object.entries(KIYAFET).map(([k,v])=>'<button class="cip'+(k===R.kiyafet.kf?' aktif':'')+'" onclick="kiyafetSec(\''+k+'\')">'+v+'</button>').join('')+'</div>'+
     R.kiyafet.satirlar.map(([i,b,t])=>'<div class="kiysat"><span class="ki">'+i+'</span><span><b class="kb">'+b+':</b> '+t+'</span></div>').join('')+'</div></div>';
   h+='<div class="yol">'+R.dilimler.map(x=>'<div class="dilim"><div class="ad">'+x.ad+'</div><div class="saat">'+x.saat+'</div><div class="em">'+x.em+'</div><div class="der">'+x.der+'°</div><div class="his">hissedilen '+x.his+'°</div></div>').join('')+'</div>';
@@ -253,19 +296,41 @@ function ciz(){
   window.scrollTo(0,0);
 }
 function gunSec(i){SECILI=i;ciz()}
+function haftaCiz(gs){
+  const a=ayar(); const saat=new Date().getHours();
+  document.getElementById('selam').textContent=(saat<12?'Günaydın':saat<18?'İyi günler':'İyi akşamlar')+' Barış';
+  document.getElementById('tarih').textContent='Bu hafta · '+Math.min(gs,8)+' gün';
+  document.body.classList.remove('yagmurlu','soguk');
+  let h='<div class="bolum" style="margin-top:4px">Gün gün karar</div><div class="hafta">';
+  for(let i=0;i<Math.min(gs,8);i++){
+    const R=hesapla(i); const d=new Date(R.gun+'T12:00');
+    const gunlukSat=R.sat.filter(s=>s.h>=7&&s.h<=20);
+    const enKotu=gunlukSat.find(s=>s.yagar)||gunlukSat.reduce((m,s)=>s.kod>m.kod?s:m,gunlukSat[0]);
+    const mn=Math.round(Math.min(...gunlukSat.map(s=>s.sic))), mx=Math.round(Math.max(...gunlukSat.map(s=>s.sic)));
+    const semY=R.sem.tur==='evet'||R.sem.tur==='alarm';
+    const icl=R.icl.bas.includes('pantolonun altına da')?'Gömlek + pantolon altı içlik':(R.icl.bas.includes('gömleğin altına içlik')?'Gömlek altı içlik':'İçlik gerekmez');
+    const sem=semY?'☂️ Şemsiye al'+(R.yagan.length?' ('+aralikYazi(araliklar(R.yagan.map(s=>s.h)).slice(0,1))+(araliklar(R.yagan.map(s=>s.h)).length>1?'…':'')+')':''):(R.yagan.length?'🏫 Yağmur okuldayken':'🌂 Şemsiye gerekmez');
+    h+='<div class="hsat'+(semY?' yag':'')+'" onclick="gunSec('+i+')"><div><div class="hg">'+(i===0?'Bugün':i===1?'Yarın':GUNLER[d.getDay()])+'</div><div class="ht">'+d.getDate()+' '+AYLAR[d.getMonth()]+(i>=3?' · uzak gün':'')+'</div></div>'+
+       '<div class="he">'+ikon(enKotu.kod,false)+'</div><div class="hk">'+sem+'<br>🧣 '+icl+'</div><div class="hd">'+mx+'°<small>'+mn+'°</small></div></div>';
+  }
+  h+='</div><div class="guven" style="margin-top:12px">Bugün ve yarın: net karar. 3. gün: genelde tutar. Daha uzak günler planlaman için; asıl kararı o günün sabahı burada gör. Bir güne dokun, ayrıntısı açılır.</div>';
+  document.getElementById('icerik').innerHTML=h; window.scrollTo(0,0);
+}
 function durumYaz(t){
   const ts=localStorage.getItem('bh_zaman'); const z=ts?new Date(+ts):null;
   document.getElementById('durum').innerHTML=(t?t+'<br>':'')+(z?'Son güncelleme: '+z.toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'})+' · ':'')+
-   'Bilgiler tahmindir; sistem senin yerine tartıp net söyler.<br><button onclick="yukle(true)">🔄 Yenile</button><button onclick="ayarAc()">⚙️ Ayarlar</button>';
+   '4 hava modelinin ortak kararı. Bilgiler tahmindir; sistem senin yerine tartıp net söyler.<br><button onclick="yukle(true)">🔄 Yenile</button><button onclick="ayarAc()">⚙️ Ayarlar</button>';
 }
 async function yukle(zorla){
   // önce kayıtlı veriyi hemen göster
-  try{const k=JSON.parse(localStorage.getItem('bh_veri')||'null'); if(k&&!VERI){VERI=k; secimBelirle(); ciz();}}catch(e){}
-  if(new URLSearchParams(location.search).get('demo')==='1'){VERI=demoVeri();secimBelirle();ciz();durumYaz('Demo verisi gösteriliyor.');return;}
+  try{const k=JSON.parse(localStorage.getItem('bh_veri')||'null'); if(k&&!VERI){VERI=k.map(normalle); secimBelirle(); ciz();}}catch(e){}
+  if(new URLSearchParams(location.search).get('demo')==='1'){VERI=demoVeri().map(normalle);secimBelirle();ciz();durumYaz('Demo verisi gösteriliyor.');return;}
   if(!zorla&&VERI&&Date.now()-(+localStorage.getItem('bh_zaman')||0)<20*60*1000&&gunGuncel()){durumYaz();return;}
   try{
-    const r=await fetch(URL_API,{cache:'no-store'}); if(!r.ok)throw new Error(r.status);
-    const j=await r.json(); VERI=Array.isArray(j)?j:[j,j];
+    let j=null;
+    try{ const r=await fetch(URL_COKLU,{cache:'no-store'}); if(r.ok){ j=await r.json(); const t=(Array.isArray(j)?j[0]:j).hourly; if(!t||!Object.keys(t).some(k=>k.startsWith('temperature_2m')))j=null; } }catch(e){j=null}
+    if(!j){ const r=await fetch(URL_API,{cache:'no-store'}); if(!r.ok)throw new Error(r.status); j=await r.json(); }
+    VERI=(Array.isArray(j)?j:[j,j]).map(normalle);
     localStorage.setItem('bh_veri',JSON.stringify(VERI)); localStorage.setItem('bh_zaman',Date.now());
     secimBelirle(); ciz(); durumYaz();
   }catch(e){
@@ -281,7 +346,7 @@ function secimBelirle(){
   const a=ayar(); const simdi=new Date(); const s=simdi.getHours()+simdi.getMinutes()/60;
   SECILI=(s>=saatNo(a.donus)+1)?1:0;
   // eski veri: bugünün indeksi kaydırılmış olabilir
-  if(VERI&&!gunGuncel()){const i=VERI[0].hourly.time.findIndex(t=>t.startsWith(bugunStr())); if(i>0)SECILI=Math.min(2,i/24+SECILI);}
+  if(VERI&&!gunGuncel()){const i=VERI[0].hourly.time.findIndex(t=>t.startsWith(bugunStr())); if(i>0)SECILI=Math.min(gunSayisi()-1,i/24+SECILI);}
 }
 function ayarAc(){const a=ayar();aCikis.value=a.cikis;aDonus.value=a.donus;aIclik.value=a.iclik;aAlt.value=a.alt;aUsuyen.checked=!!a.usuyen;aSac.checked=!!a.sac;
   surumBilgi.innerHTML='Sürüm v'+APP.surum+' ('+APP.tarih+') · Kod: '+APP.satir+' satır · '+APP.kb+' KB<br>Yenilikler: '+APP.yenilikler.join(', ');
@@ -291,12 +356,21 @@ function ayarKaydet(){localStorage.setItem('bh_ayar',JSON.stringify({v2:1,cikis:
 
 /* Demo verisi (internetsiz deneme / ?demo=1) — yağmurlu ve soğuk örnek gün */
 function demoVeri(){
-  const mk=(kayma)=>{const time=[],T=[],A=[],P=[],M=[],K=[],W=[],G=[];const b=new Date();
-    for(let g=0;g<3;g++)for(let h=0;h<24;h++){const d=new Date(b.getFullYear(),b.getMonth(),b.getDate()+g,h);
-      time.push(d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')+'T'+String(h).padStart(2,'0')+':00');
-      const t=4+5*Math.sin((h-8)/24*Math.PI*2*0.9)+kayma+(g===1?4:0); T.push(+t.toFixed(1)); A.push(+(t-4).toFixed(1));
-      const yag=g===0&&h>=13&&h<=16; P.push(yag?85:(g===0&&h===17?35:5)); M.push(yag?1.4:0); K.push(yag?63:(h>=10&&h<=18?3:1)); W.push(18); G.push(yag?45:28);}
-    return {hourly:{time,temperature_2m:T,apparent_temperature:A,precipitation_probability:P,precipitation:M,weather_code:K,wind_speed_10m:W,wind_gusts_10m:G}};};
+  const ms=['best_match','ecmwf_ifs025','icon_seamless','gfs_seamless'];
+  const mk=(kayma)=>{const H={time:[]};const b=new Date();
+    ms.forEach(m=>['temperature_2m','apparent_temperature','precipitation','weather_code','wind_speed_10m','wind_gusts_10m'].forEach(v=>H[v+'_'+m]=[]));
+    H.precipitation_probability_best_match=[];
+    for(let g=0;g<8;g++)for(let h=0;h<24;h++){const d=new Date(b.getFullYear(),b.getMonth(),b.getDate()+g,h);
+      H.time.push(d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')+'T'+String(h).padStart(2,'0')+':00');
+      const yagHepsi=(g===0&&h>=13&&h<=16)||(g===4&&h>=7&&h<=11)||(g===6&&h>=15&&h<=19);
+      const yagIki=(g===2&&h>=8&&h<=9);
+      ms.forEach((m,mi)=>{const t=4+5*Math.sin((h-8)/24*Math.PI*2*0.9)+kayma+[0,4,6,3,1,8,5,2][g]+(mi-1.5)*0.4;
+        const y=yagHepsi||(yagIki&&mi<2);
+        H['temperature_2m_'+m].push(+t.toFixed(1)); H['apparent_temperature_'+m].push(+(t-4).toFixed(1));
+        H['precipitation_'+m].push(y?1.2+mi*0.1:0); H['weather_code_'+m].push(y?63:(h>=10&&h<=18?3:1));
+        H['wind_speed_10m_'+m].push(18); H['wind_gusts_10m_'+m].push(y?45:28);});
+      H.precipitation_probability_best_match.push(yagHepsi?85:(yagIki?45:5));}
+    return {hourly:H};};
   return [mk(0),mk(-0.5)];
 }
 

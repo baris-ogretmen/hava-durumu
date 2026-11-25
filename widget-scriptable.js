@@ -1,7 +1,7 @@
 // Barış'ın Havası — iPhone ana ekran widget'ı (Scriptable uygulaması için)
 // Kurulum: App Store → "Scriptable" (ücretsiz) → + → bu metnin tamamını yapıştır → adı "Barışın Havası"
 // Ana ekran → boş yere basılı tut → + → Scriptable → Orta (veya Küçük) widget → widget'a dokun → Script: "Barışın Havası"
-// v2 · 2026-11-23
+// v3 · 2026-11-25 · 4 hava modelinin ortak kararı
 
 const CIKIS = 8.5;   // evden çıkış (08:30)
 const DONUS = 17;    // okuldan dönüş (17:00)
@@ -18,12 +18,31 @@ const karMi = k => (k >= 71 && k <= 77) || k === 85 || k === 86;
 const yagisKodu = k => (k >= 51 && k <= 67) || (k >= 80 && k <= 82) || k >= 95 || karMi(k);
 const ss = h => String(Math.floor(h)).padStart(2, "0") + ":" + (h % 1 ? String(Math.round(h % 1 * 60)).padStart(2, "0") : "00");
 
+const DEG = ["temperature_2m", "apparent_temperature", "precipitation_probability", "precipitation", "weather_code", "wind_gusts_10m"];
+function normalle(o) { // 4 modelin ortak kararı (uygulamayla aynı)
+  const h = o.hourly; if (!h || h._n) return o;
+  const ms = [...new Set(Object.keys(h).filter(k => k.startsWith("temperature_2m_")).map(k => k.slice(15)))];
+  if (!ms.length) { h._n = 1; h._mm = (h.precipitation || []).map(v => [v || 0]); return o; }
+  const med = a => { a = a.filter(v => v != null && !isNaN(v)).sort((x, y) => x - y); if (!a.length) return null; const m = a.length >> 1; return a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2; };
+  const out = { time: h.time, _n: ms.length };
+  DEG.forEach(v => { out[v] = h.time.map((_, i) => {
+    if (v === "precipitation_probability") { const c = [h[v], ...ms.map(m => h[v + "_" + m])].filter(Array.isArray).map(x => x[i]).filter(x => x != null); return c.length ? Math.max(...c) : 0; }
+    const vals = ms.map(m => Array.isArray(h[v + "_" + m]) ? h[v + "_" + m][i] : null).filter(x => x != null);
+    if (v === "weather_code") { vals.sort((a, b) => a - b); return vals.length ? vals[vals.length >> 1] : 0; }
+    return med(vals); }); });
+  ["temperature_2m", "apparent_temperature", "wind_gusts_10m", "precipitation"].forEach(v => { let son = null; out[v] = out[v].map(x => x == null ? (son == null ? 0 : son) : (son = x)); });
+  out._mm = h.time.map((_, i) => ms.map(m => Array.isArray(h["precipitation_" + m]) ? h["precipitation_" + m][i] : null).filter(x => x != null));
+  o.hourly = out; return o;
+}
+
 async function veriAl() {
   const fm = FileManager.local();
   const yol = fm.joinPath(fm.documentsDirectory(), "baris-hava.json");
   try {
-    const j = await new Request(URL).loadJSON();
-    const v = Array.isArray(j) ? j : [j, j];
+    let j = null;
+    try { j = await new Request(URL + "&models=best_match,ecmwf_ifs025,icon_seamless,gfs_seamless").loadJSON(); const t = (Array.isArray(j) ? j[0] : j).hourly; if (!t || !Object.keys(t).some(k => k.startsWith("temperature_2m"))) j = null; } catch (e) { j = null; }
+    if (!j) j = await new Request(URL).loadJSON();
+    const v = (Array.isArray(j) ? j : [j, j]).map(normalle);
     fm.writeString(yol, JSON.stringify(v));
     return { v, eski: false };
   } catch (e) {
@@ -40,11 +59,13 @@ function hesapla(v, gunIndex) {
     const h = +t[i].slice(11, 13);
     const yolda = (h >= Math.floor(CIKIS) && h <= Math.ceil(CIKIS + 1)) || (h >= Math.floor(DONUS) && h <= Math.ceil(DONUS + 1.5));
     const okulda = !yolda && h > CIKIS && h < DONUS;
-    const H = o => ({ sic: o.hourly.temperature_2m[i], his: o.hourly.apparent_temperature[i], ol: o.hourly.precipitation_probability[i] || 0,
+    const H = o => ({ mmArr: (o.hourly._mm && o.hourly._mm[i]) || [o.hourly.precipitation[i] || 0], sic: o.hourly.temperature_2m[i], his: o.hourly.apparent_temperature[i], ol: o.hourly.precipitation_probability[i] || 0,
       mm: o.hourly.precipitation[i] || 0, kod: o.hourly.weather_code[i], hamle: o.hourly.wind_gusts_10m[i] });
     const e = H(ev), o = H(okul);
-    const s = yolda ? { sic: Math.min(e.sic, o.sic), his: Math.min(e.his, o.his), ol: Math.max(e.ol, o.ol), mm: Math.max(e.mm, o.mm), kod: Math.max(e.kod, o.kod), hamle: Math.max(e.hamle, o.hamle) } : (okulda ? o : e);
-    s.h = h; s.yolda = yolda; s.yagar = SAC ? (s.ol >= 40 && (s.mm >= 0.1 || yagisKodu(s.kod))) : (s.ol >= 50 && (s.mm >= 0.2 || yagisKodu(s.kod)));
+    const thr = SAC ? 0.1 : 0.2;
+    const s = yolda ? { mmArr: (e.mmArr.filter(x => x >= thr).length / (e.mmArr.length || 1) >= o.mmArr.filter(x => x >= thr).length / (o.mmArr.length || 1) ? e : o).mmArr, sic: Math.min(e.sic, o.sic), his: Math.min(e.his, o.his), ol: Math.max(e.ol, o.ol), mm: Math.max(e.mm, o.mm), kod: Math.max(e.kod, o.kod), hamle: Math.max(e.hamle, o.hamle) } : (okulda ? o : e);
+    s.h = h; s.yolda = yolda; const n = s.mmArr.length, oy = s.mmArr.filter(x => x >= thr).length;
+    s.yagar = n > 1 ? (oy * 2 >= n || (SAC && oy >= 1 && s.ol >= 40)) : (SAC ? (s.ol >= 40 && (s.mm >= 0.1 || yagisKodu(s.kod))) : (s.ol >= 50 && (s.mm >= 0.2 || yagisKodu(s.kod))));
     sat.push(s);
   }
   const disari = sat.filter(s => s.h >= Math.floor(CIKIS) && s.h <= Math.ceil(DONUS + 1.5));
