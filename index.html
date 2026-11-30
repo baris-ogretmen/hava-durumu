@@ -94,7 +94,7 @@ h1{font-size:22px;font-weight:800;letter-spacing:-.3px}
   <main id="icerik"><div class="yukleniyor"><div class="ik">⛅</div><p>Hava bilgisi alınıyor…</p></div></main>
   <div class="durum" id="durum"></div>
 </div>
-<button class="surum" id="surumRozet" onclick="ayarAc()">Sürüm 4 ✓</button>
+<button class="surum" id="surumRozet" onclick="ayarAc()">Sürüm 5 ✓</button>
 
 <div class="modal" id="ayarModal" onclick="if(event.target===this)ayarKapat()">
   <div class="pencere">
@@ -118,7 +118,7 @@ h1{font-size:22px;font-weight:800;letter-spacing:-.3px}
 
 <script>
 /* ===== Barış'ın Havası · v1 ===== */
-const APP={surum:4,tarih:'2026-11-30',satir:399,kb:142,onceki:{surum:3,satir:385,kb:140},yenilikler:['Bot/ayakkabı kararı: su geçirmeyen bot mu, normal ayakkabı mı (yolda yağmur, gece yağmuru, dönüşte ıslak zemin, kar, ayaz)','3. gün sekmesi ve 8 günlük Hafta görünümü','4 hava modelinin ortak kararı (Avrupa ECMWF, Alman ICON, Amerikan GFS, en iyi eşleşme)','Güven satırı: modeller hemfikir mi','Ne giyeceksin? kartı (takım elbise / gömlek / günlük)','Gömlek altı ve pantolon altı içlik ayrı','Çok üşüyorum modu (eşikler 12° / 6°)','Saçım hassas modu: en hafif çisentide bile şemsiye','Öğretmenler Günü kutlaması']};
+const APP={surum:5,tarih:'2026-11-30',satir:430,kb:144,onceki:{surum:4,satir:399,kb:142},yenilikler:['İstanbul okul tatili olasılığı (kar, buzlanma, fırtına; Valilik kararı öncesi tahmin)','Bot/ayakkabı kararı: su geçirmeyen bot mu, normal ayakkabı mı (yolda yağmur, gece yağmuru, dönüşte ıslak zemin, kar, ayaz)','3. gün sekmesi ve 8 günlük Hafta görünümü','4 hava modelinin ortak kararı (Avrupa ECMWF, Alman ICON, Amerikan GFS, en iyi eşleşme)','Güven satırı: modeller hemfikir mi','Ne giyeceksin? kartı (takım elbise / gömlek / günlük)','Gömlek altı ve pantolon altı içlik ayrı','Çok üşüyorum modu (eşikler 12° / 6°)','Saçım hassas modu: en hafif çisentide bile şemsiye','Öğretmenler Günü kutlaması']};
 const YER={ev:{ad:'Zeytinburnu',lat:41.0036,lon:28.9034},okul:{ad:'Beylikdüzü',lat:40.9826,lon:28.6400}};
 const VARS={cikis:'08:30',donus:'17:00',iclik:12,alt:6,usuyen:true,sac:true};
 function ayar(){try{const k=JSON.parse(localStorage.getItem('bh_ayar')||'{}'); if(!k.v2){ if(k.iclik===7)delete k.iclik; } return Object.assign({},VARS,k)}catch(e){return {...VARS}}}
@@ -130,11 +130,11 @@ const AYLAR=['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağusto
 let VERI=null, SECILI=null;
 
 const URL_API='https://api.open-meteo.com/v1/forecast?latitude='+YER.ev.lat+','+YER.okul.lat+'&longitude='+YER.ev.lon+','+YER.okul.lon+
- '&hourly=temperature_2m,apparent_temperature,precipitation_probability,precipitation,weather_code,wind_speed_10m,wind_gusts_10m&timezone=Europe%2FIstanbul&forecast_days=8';
+ '&hourly=temperature_2m,apparent_temperature,precipitation_probability,precipitation,weather_code,wind_speed_10m,wind_gusts_10m,snowfall&timezone=Europe%2FIstanbul&forecast_days=8';
 /* İsabet için 4 hava modeli birlikte sorulur; çoğunluk ne diyorsa karar odur. Olmazsa tek modele düşer. */
 const MODELLER='best_match,ecmwf_ifs025,icon_seamless,gfs_seamless';
 const URL_COKLU=URL_API+'&models='+MODELLER;
-const DEGISKENLER=['temperature_2m','apparent_temperature','precipitation_probability','precipitation','weather_code','wind_speed_10m','wind_gusts_10m'];
+const DEGISKENLER=['temperature_2m','apparent_temperature','precipitation_probability','precipitation','weather_code','wind_speed_10m','wind_gusts_10m','snowfall'];
 function normalle(o){
   const h=o.hourly; if(!h||h._n)return o;
   const ms=[...new Set(Object.keys(h).filter(k=>k.startsWith('temperature_2m_')).map(k=>k.slice(15)))];
@@ -147,7 +147,7 @@ function normalle(o){
     if(v==='weather_code'){ vals.sort((a,b)=>a-b); return vals.length?vals[vals.length>>1]:0; }
     return med(vals); }); });
   // boş kalan saatleri (uzak günlerde bazı modeller yok) komşu saatle doldur
-  ['temperature_2m','apparent_temperature','wind_speed_10m','wind_gusts_10m','precipitation'].forEach(v=>{let son=null; out[v]=out[v].map(x=>x==null?(son??0):(son=x));});
+  ['temperature_2m','apparent_temperature','wind_speed_10m','wind_gusts_10m','precipitation','snowfall'].forEach(v=>{let son=null; out[v]=out[v].map(x=>x==null?(son??0):(son=x));});
   out._mm=h.time.map((_,i)=>ms.map(m=>Array.isArray(h['precipitation_'+m])?h['precipitation_'+m][i]:null).filter(x=>x!=null));
   o.hourly=out; return o;
 }
@@ -194,6 +194,34 @@ function araliklar(saatler){ // ardışık saatleri birleştir
 function aralikYazi(r){return r.map(([a,b])=>ss(a)+'–'+ss(b)).join(', ')}
 function gunAdi(h){ if(h<11)return'sabah'; if(h<14)return'öğlen'; if(h<18)return'öğleden sonra'; return'akşam'; }
 
+/* OKUL TATİLİ OLASILIĞI (İstanbul) — Sürüm 5
+   Kararı İstanbul Valiliği verir. Burada yalnız havaya bakılır: önceki akşam 18:00'den o gün 15:00'e kadar
+   yağacak kar (cm), buzlanma (≤ -2°) ve tipi/fırtına (rüzgâr hamlesi). İki noktanın kötü olanı alınır. */
+function tatilOlasiligi(gunIndex){
+  const t=VERI[0].hourly.time, bas=Math.max(0,gunIndex*24-6), son=Math.min(t.length,gunIndex*24+16);
+  const gun=t[gunIndex*24].slice(0,10), gd=new Date(gun+'T12:00').getDay();
+  if(gd===0||gd===6) return {haftaSonu:true,yuzde:0};
+  let kar=0,minS=99,hamle=0;
+  VERI.forEach(o=>{const h=o.hourly; let k=0;
+    for(let i=bas;i<son;i++){ k+=(h.snowfall&&h.snowfall[i])||0; minS=Math.min(minS,h.temperature_2m[i]??99); hamle=Math.max(hamle,h.wind_gusts_10m[i]??0); }
+    kar=Math.max(kar,k);});
+  let y = kar>=20?90 : kar>=10?75 : kar>=5?50 : kar>=2?25 : kar>=0.5?10 : 2;
+  if(kar>=2&&minS<=-2) y+=10;            // kar + don → buzlanma
+  if(kar>=2&&hamle>=50) y+=5;             // tipi
+  if(kar<2&&hamle>=90) y=Math.max(y,20);  // çok şiddetli fırtına (nadiren kapanır)
+  y=Math.min(95,y);
+  const K=Math.round(kar*10)/10;
+  let tur,ik,baslik,alt;
+  if(y>=60){tur='alarm';ik='🏫❄️';baslik='Okulların tatil olma ihtimali YÜKSEK: %'+y;}
+  else if(y>=30){tur='evet';ik='🏫';baslik='Okul tatili ihtimali var: %'+y;}
+  else if(y>=10){tur='evet';ik='🏫';baslik='Okul tatili ihtimali düşük: %'+y+'. Büyük ihtimalle okul var.';}
+  else {tur='hayir';ik='🏫';baslik='Okul var. Tatil ihtimali çok düşük (%'+y+').';}
+  const neden=[]; if(K>=0.5)neden.push('<span class="vurgu">'+K+' cm</span> kar'); if(kar>=2&&minS<=-2)neden.push('don/buzlanma ('+Math.round(minS)+'°)'); if(hamle>=50&&(kar>=2||hamle>=90))neden.push('sert rüzgâr ('+Math.round(hamle)+' km/s)');
+  alt=(neden.length?'Sebep: '+neden.join(', ')+' (önceki akşamdan öğlene kadar).<br>':'Kar, buz ya da fırtına beklenmiyor.<br>')+
+    (y>=10?'Kararı <b>İstanbul Valiliği</b> verir; genelde bir önceki akşam ya da sabah erken duyurur. <a href="https://www.istanbul.gov.tr" target="_blank" style="color:#fff">istanbul.gov.tr</a>':'Kararı İstanbul Valiliği verir; bu, havaya göre yapılmış bir tahmindir.');
+  return {yuzde:y,kar:K,tur,ik,bas:baslik,alt};
+}
+
 function hesapla(gunIndex){
   const {gun,sat,cik,don}=gunSatirlari(gunIndex); const a=ayar();
   const disari=sat.filter(s=>s.h>=Math.floor(cik)&&s.h<=Math.ceil(don+1.5)); // evden çıkış → eve varış
@@ -212,6 +240,7 @@ function hesapla(gunIndex){
   if(gunIndex===2) g+=(g?' ':'')+'3. gün tahmini genelde tutar; o sabah bir daha bak.';
   if(gunIndex>=3) g+=(g?' ':'')+'Uzak gün: planlaman için. Kesin karar 1–2 gün önce netleşir, o gün sabah tekrar bak.';
   R.guven=g;
+  R.tatil=tatilOlasiligi(gunIndex);
   // ŞEMSİYE
   if(!yagan.length){ R.sem={tur:'hayir',ik:'🌂',bas:'Barış, şemsiye almana gerek yok.',alt:'Gün boyu, '+ss(Math.floor(cik))+'–'+ss(Math.ceil(don+1.5))+' arası yağmur beklenmiyor.'}; }
   else{
@@ -298,7 +327,8 @@ function ciz(){
   document.body.classList.toggle('yagmurlu',R.yagan.length>0);
   document.body.classList.toggle('soguk',!R.yagan.length&&R.minHis<=Number(ayar().iclik));
   const kart=k=>'<div class="karar '+k.tur+'"><div class="ik">'+k.ik+'</div><div><div class="bas">'+k.bas+'</div><div class="alt">'+k.alt+'</div></div></div>';
-  let h=kart(R.sem)+(R.guven?'<div class="guven">'+R.guven+'</div>':'')+kart(R.icl);
+  const tk=R.tatil&&!R.tatil.haftaSonu?kart(R.tatil):'';
+  let h=(R.tatil.yuzde>=30?tk:'')+kart(R.sem)+(R.guven?'<div class="guven">'+R.guven+'</div>':'')+kart(R.icl)+(R.tatil.yuzde<30?tk:'');
   h+='<div class="karar kiy"><div style="width:100%"><div class="bas" style="font-size:17px">Ne giyeceksin?</div><div class="cipler">'+Object.entries(KIYAFET).map(([k,v])=>'<button class="cip'+(k===R.kiyafet.kf?' aktif':'')+'" onclick="kiyafetSec(\''+k+'\')">'+v+'</button>').join('')+'</div>'+
     R.kiyafet.satirlar.map(([i,b,t])=>'<div class="kiysat"><span class="ki">'+i+'</span><span><b class="kb">'+b+':</b> '+t+'</span></div>').join('')+'</div></div>';
   h+='<div class="yol">'+R.dilimler.map(x=>'<div class="dilim"><div class="ad">'+x.ad+'</div><div class="saat">'+x.saat+'</div><div class="em">'+x.em+'</div><div class="der">'+x.der+'°</div><div class="his">hissedilen '+x.his+'°</div></div>').join('')+'</div>';
@@ -325,7 +355,7 @@ function haftaCiz(gs){
     const icl=R.icl.bas.includes('pantolonun altına da')?'Gömlek + pantolon altı içlik':(R.icl.bas.includes('gömleğin altına içlik')?'Gömlek altı içlik':'İçlik gerekmez');
     const sem=semY?'☂️ Şemsiye al'+(R.yagan.length?' ('+aralikYazi(araliklar(R.yagan.map(s=>s.h)).slice(0,1))+(araliklar(R.yagan.map(s=>s.h)).length>1?'…':'')+')':''):(R.yagan.length?'🏫 Yağmur okuldayken':'🌂 Şemsiye gerekmez');
     h+='<div class="hsat'+(semY?' yag':'')+'" onclick="gunSec('+i+')"><div><div class="hg">'+(i===0?'Bugün':i===1?'Yarın':GUNLER[d.getDay()])+'</div><div class="ht">'+d.getDate()+' '+AYLAR[d.getMonth()]+(i>=3?' · uzak gün':'')+'</div></div>'+
-       '<div class="he">'+ikon(enKotu.kod,false)+'</div><div class="hk">'+sem+'<br>🧣 '+icl+(R.bot.evet?'<br>🥾 Su geçirmez bot':'<br>👞 Normal ayakkabı')+'</div><div class="hd">'+mx+'°<small>'+mn+'°</small></div></div>';
+       '<div class="he">'+ikon(enKotu.kod,false)+'</div><div class="hk">'+sem+'<br>🧣 '+icl+(R.bot.evet?'<br>🥾 Su geçirmez bot':'<br>👞 Normal ayakkabı')+(R.tatil.yuzde>=10?'<br>🏫 Okul tatili ihtimali %'+R.tatil.yuzde:'')+'</div><div class="hd">'+mx+'°<small>'+mn+'°</small></div></div>';
   }
   h+='</div><div class="guven" style="margin-top:12px">Bugün ve yarın: net karar. 3. gün: genelde tutar. Daha uzak günler planlaman için; asıl kararı o günün sabahı burada gör. Bir güne dokun, ayrıntısı açılır.</div>';
   document.getElementById('icerik').innerHTML=h; window.scrollTo(0,0);
@@ -372,7 +402,7 @@ function ayarKaydet(){localStorage.setItem('bh_ayar',JSON.stringify({v2:1,cikis:
 function demoVeri(){
   const ms=['best_match','ecmwf_ifs025','icon_seamless','gfs_seamless'];
   const mk=(kayma)=>{const H={time:[]};const b=new Date();
-    ms.forEach(m=>['temperature_2m','apparent_temperature','precipitation','weather_code','wind_speed_10m','wind_gusts_10m'].forEach(v=>H[v+'_'+m]=[]));
+    ms.forEach(m=>['temperature_2m','apparent_temperature','precipitation','weather_code','wind_speed_10m','wind_gusts_10m','snowfall'].forEach(v=>H[v+'_'+m]=[]));
     H.precipitation_probability_best_match=[];
     for(let g=0;g<8;g++)for(let h=0;h<24;h++){const d=new Date(b.getFullYear(),b.getMonth(),b.getDate()+g,h);
       H.time.push(d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')+'T'+String(h).padStart(2,'0')+':00');
@@ -382,7 +412,8 @@ function demoVeri(){
         const y=yagHepsi||(yagIki&&mi<2);
         H['temperature_2m_'+m].push(+t.toFixed(1)); H['apparent_temperature_'+m].push(+(t-4).toFixed(1));
         H['precipitation_'+m].push(y?1.2+mi*0.1:0); H['weather_code_'+m].push(y?63:(h>=10&&h<=18?3:1));
-        H['wind_speed_10m_'+m].push(18); H['wind_gusts_10m_'+m].push(y?45:28);});
+        H['wind_speed_10m_'+m].push(18); H['wind_gusts_10m_'+m].push(y?45:28);
+        const kr=(g===2&&h>=18)||(g===3&&h<=9); H['snowfall_'+m].push(kr?1.1+mi*0.1:0); if(kr){H['weather_code_'+m][H['weather_code_'+m].length-1]=73; H['temperature_2m_'+m][H['temperature_2m_'+m].length-1]=-2; H['precipitation_'+m][H['precipitation_'+m].length-1]=1.0; H['apparent_temperature_'+m][H['apparent_temperature_'+m].length-1]=-7;}});
       H.precipitation_probability_best_match.push(yagHepsi?85:(yagIki?45:5));}
     return {hourly:H};};
   return [mk(0),mk(-0.5)];
