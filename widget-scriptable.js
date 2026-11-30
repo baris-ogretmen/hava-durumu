@@ -1,7 +1,7 @@
 // Barış'ın Havası — iPhone ana ekran widget'ı (Scriptable uygulaması için)
 // Kurulum: App Store → "Scriptable" (ücretsiz) → + → bu metnin tamamını yapıştır → adı "Barışın Havası"
 // Ana ekran → boş yere basılı tut → + → Scriptable → Orta (veya Küçük) widget → widget'a dokun → Script: "Barışın Havası"
-// v3 · 2026-11-25 · 4 hava modelinin ortak kararı
+// Sürüm 4 · 2026-11-30 · bot/ayakkabı · (önceki: v3 2026-11-25) · 4 hava modelinin ortak kararı
 
 const CIKIS = 8.5;   // evden çıkış (08:30)
 const DONUS = 17;    // okuldan dönüş (17:00)
@@ -88,8 +88,12 @@ function hesapla(v, gunIndex) {
   if (ust && alt) icl = (minHis <= 0 ? "🥶 " : "🧣 ") + "Gömlek + pantolon altı içlik (" + minHis + "°)";
   else if (ust) icl = "🧣 Gömlek altı içlik, pantolon altı gerekmez (" + minHis + "°)";
   else icl = "👕 İçliğe gerek yok (" + minHis + "°)";
+  const yolMm = yagan.filter(s => s.yolda).reduce((t, s) => t + (s.mm || 0), 0);
+  const geceMm = sat.filter(s => s.h < Math.floor(CIKIS) && s.h >= Math.floor(CIKIS) - 8).reduce((t, s) => t + (s.mm || 0), 0);
+  const okulMm = sat.filter(s => !s.yolda && s.h > CIKIS && s.h < DONUS && s.h >= Math.floor(DONUS) - 4).reduce((t, s) => t + (s.mm || 0), 0);
+  const bot = yagan.some(s => s.yolda) || yolMm >= 1.5 || geceMm >= 1 || okulMm >= 1 || minHis <= 0;
   const mont = minHis <= 6 ? "🧥 Kalın mont" : (minHis <= 15 ? "🧥 Montunu al" : (minHis <= 20 ? "🧥 İnce mont" : "Mont gerekmez"));
-  return { gun, sem, icl, mont, sabah, ogle, aksam, yagmurlu: yagan.length > 0 };
+  return { gun, sem, icl, mont, bot, sabah, ogle, aksam, yagmurlu: yagan.length > 0 };
 }
 
 async function main() {
@@ -115,7 +119,7 @@ async function main() {
   w.addSpacer(4);
   const t2 = w.addText(R.icl); t2.font = Font.boldSystemFont(kucuk ? 13 : 15); t2.textColor = Color.white(); t2.minimumScaleFactor = 0.7; t2.lineLimit = 2;
   w.addSpacer();
-  const t3 = w.addText(R.mont + " · 🌡️ " + R.sabah + "° / " + R.ogle + "° / " + R.aksam + "°");
+  const t3 = w.addText(R.mont + (R.bot ? " · 🥾 Bot" : " · 👞 Ayakkabı") + " · 🌡️ " + R.sabah + "° / " + R.ogle + "° / " + R.aksam + "°");
   t3.font = Font.mediumSystemFont(kucuk ? 10 : 12); t3.textColor = new Color("#d7e4ff"); t3.minimumScaleFactor = 0.6; t3.lineLimit = 1;
 
   w.refreshAfterDate = new Date(Date.now() + 30 * 60 * 1000); // ~30 dk'da bir yenile (iOS kendi takvimine göre)
