@@ -94,7 +94,7 @@ h1{font-size:22px;font-weight:800;letter-spacing:-.3px}
   <main id="icerik"><div class="yukleniyor"><div class="ik">⛅</div><p>Hava bilgisi alınıyor…</p></div></main>
   <div class="durum" id="durum"></div>
 </div>
-<button class="surum" id="surumRozet" onclick="ayarAc()">Sürüm 5 ✓</button>
+<button class="surum" id="surumRozet" onclick="ayarAc()">Sürüm 6 ✓</button>
 
 <div class="modal" id="ayarModal" onclick="if(event.target===this)ayarKapat()">
   <div class="pencere">
@@ -118,7 +118,7 @@ h1{font-size:22px;font-weight:800;letter-spacing:-.3px}
 
 <script>
 /* ===== Barış'ın Havası · v1 ===== */
-const APP={surum:5,tarih:'2026-11-30',satir:430,kb:144,onceki:{surum:4,satir:399,kb:142},yenilikler:['İstanbul okul tatili olasılığı (kar, buzlanma, fırtına; Valilik kararı öncesi tahmin)','Bot/ayakkabı kararı: su geçirmeyen bot mu, normal ayakkabı mı (yolda yağmur, gece yağmuru, dönüşte ıslak zemin, kar, ayaz)','3. gün sekmesi ve 8 günlük Hafta görünümü','4 hava modelinin ortak kararı (Avrupa ECMWF, Alman ICON, Amerikan GFS, en iyi eşleşme)','Güven satırı: modeller hemfikir mi','Ne giyeceksin? kartı (takım elbise / gömlek / günlük)','Gömlek altı ve pantolon altı içlik ayrı','Çok üşüyorum modu (eşikler 12° / 6°)','Saçım hassas modu: en hafif çisentide bile şemsiye','Öğretmenler Günü kutlaması']};
+const APP={surum:6,tarih:'2026-12-02',satir:442,kb:146,onceki:{surum:5,satir:430,kb:144},yenilikler:['Yağmur ihtimali yüzdesi (sabah yolu / okul / dönüş, saat saat, hafta) + kaç modelin yağış gördüğü','Önceki güne göre daha soğuk/ılık uyarısı','İstanbul okul tatili olasılığı (kar, buzlanma, fırtına; Valilik kararı öncesi tahmin)','Bot/ayakkabı kararı: su geçirmeyen bot mu, normal ayakkabı mı (yolda yağmur, gece yağmuru, dönüşte ıslak zemin, kar, ayaz)','3. gün sekmesi ve 8 günlük Hafta görünümü','4 hava modelinin ortak kararı (Avrupa ECMWF, Alman ICON, Amerikan GFS, en iyi eşleşme)','Güven satırı: modeller hemfikir mi','Ne giyeceksin? kartı (takım elbise / gömlek / günlük)','Gömlek altı ve pantolon altı içlik ayrı','Çok üşüyorum modu (eşikler 12° / 6°)','Saçım hassas modu: en hafif çisentide bile şemsiye','Öğretmenler Günü kutlaması']};
 const YER={ev:{ad:'Zeytinburnu',lat:41.0036,lon:28.9034},okul:{ad:'Beylikdüzü',lat:40.9826,lon:28.6400}};
 const VARS={cikis:'08:30',donus:'17:00',iclik:12,alt:6,usuyen:true,sac:true};
 function ayar(){try{const k=JSON.parse(localStorage.getItem('bh_ayar')||'{}'); if(!k.v2){ if(k.iclik===7)delete k.iclik; } return Object.assign({},VARS,k)}catch(e){return {...VARS}}}
@@ -232,6 +232,12 @@ function hesapla(gunIndex){
   const minHis=Math.min(...yol.map(s=>s.his));
   const maxHamle=Math.max(...disari.map(s=>s.hamle));
   const R={gun,sat,cik,don,yagan,toplamMm,kar,minHis,maxHamle,gi:gunIndex};
+  // YAĞMUR İHTİMALİ (Sürüm 6): tahmin servisinin kendi saatlik yağış olasılığı (topluluk/ensemble tahmini).
+  // Bir dilimin ihtimali = o dilimdeki saatlerin en yükseği. Model oyu = kaç model o saatlerde yağış görüyor.
+  const olMax=arr=>arr.length?Math.round(Math.max(...arr.map(s=>s.ol||0))):0;
+  const thrY=a.sac?0.1:0.2, nMod=Math.max(...disari.map(s=>s.n||1));
+  let oyY=0; if(nMod>1) for(let m=0;m<nMod;m++){ if(disari.some(s=>(s.mmArr&&s.mmArr[m]||0)>=thrY)) oyY++; }
+  R.ihtimal={gun:olMax(disari),sabah:olMax(sat.filter(s=>s.yolda&&s.h<12)),okul:olMax(sat.filter(s=>s.okulda)),donus:olMax(sat.filter(s=>s.yolda&&s.h>=12)),oy:oyY,n:nMod};
   // GÜVEN: modeller dışarıdaki saatlerde ne kadar hemfikir?
   const nM=Math.max(...disari.map(s=>s.n||1)); const uy=Math.min(...disari.map(s=>s.uyum??1));
   const ayrik=disari.filter(s=>s.n>1&&s.uyum<0.75);
@@ -252,6 +258,7 @@ function hesapla(gunIndex){
     else R.sem={tur:'evet',ik:'☂️',bas:'Şemsiyeni al. Yağmur '+gunAdi(ilk)+' yağacak.',alt:'Yağmur saatleri: <span class="vurgu">'+aralikYazi(r)+'</span>'+(yolaDenk?'<br>⚠️ Yol saatine denk geliyor.':'<br>Okuldayken yağıyor; yol saatlerin kuru.')};
     if(R.sem.tur==='evet'&&!yolaDenk){ R.sem.bas='Yağmur '+gunAdi(ilk)+' yağacak ama sen okulda olacaksın.'; R.sem.alt='Yağmur saatleri: <span class="vurgu">'+aralikYazi(r)+'</span><br>Yolda yağmıyor; şemsiye istersen çantaya at, şart değil.'; R.sem.tur='hayir'; R.sem.ik='🏫'; }
   }
+  { const I=R.ihtimal; R.sem.alt+='<br>💧 '+(R.kar?'Kar/yağmur':'Yağmur')+' ihtimali: sabah yolu <span class="vurgu">%'+I.sabah+'</span> · okulda <span class="vurgu">%'+I.okul+'</span> · dönüş <span class="vurgu">%'+I.donus+'</span>'+(I.n>1?'<br><small>'+I.n+' hava modelinden '+I.oy+' tanesi bu saatlerde yağış görüyor.</small>':''); }
   // İÇLİK + KIYAFET (gömlek altı / pantolon altı ayrı)
   const T=Math.round(minHis), us=!!a.usuyen, kf=kiyafetAl(gun);
   const ustE=+a.iclik, altE=+a.alt;
@@ -306,6 +313,9 @@ function hesapla(gunIndex){
   if(a.sac&&yagan.some(s=>s.yolda)&&maxHamle>=40) R.ekler.push('💇 Rüzgârla yağmur yandan gelecek. Şemsiyeyi rüzgâra doğru alçak tut; durakta mümkünse kapalı yerde bekle.');
   const maxS=Math.max(...disari.map(s=>s.sic)), minS=Math.min(...disari.map(s=>s.sic));
   if(maxS-minS>=7) R.ekler.push('🌡️ Gün içinde sıcaklık çok değişiyor ('+Math.round(minS)+'° → '+Math.round(maxS)+'°). Kat kat giyin, çıkarıp çantaya koyabileceğin şey seç.');
+  if(gunIndex>=1){ const onc=gunSatirlari(gunIndex-1).sat.filter(s=>s.yolda); if(onc.length){ const fark=Math.round(minHis-Math.min(...onc.map(s=>s.his)));
+    if(fark<=-3) R.ekler.push('📉 Yolda '+(gunIndex===1?'bugünden':'bir önceki günden')+' <b>'+(-fark)+'° daha soğuk</b> olacak. Önceki günün kıyafeti yetmeyebilir.');
+    else if(fark>=3) R.ekler.push('📈 Yolda '+(gunIndex===1?'bugünden':'bir önceki günden')+' <b>'+fark+'° daha ılık</b> olacak.'); } }
   if(sat.some(s=>s.kod===45||s.kod===48)&&yol.some(s=>s.kod===45||s.kod===48)) R.ekler.push('🌫️ Yol saatinde sis var; trafik yavaş olabilir, biraz erken çık.');
   if(minHis<=0&&yol.some(s=>s.sic<=1)) R.ekler.push('🧊 Yollar buzlanabilir; durağa inerken dikkat.');
   return R;
@@ -333,7 +343,7 @@ function ciz(){
     R.kiyafet.satirlar.map(([i,b,t])=>'<div class="kiysat"><span class="ki">'+i+'</span><span><b class="kb">'+b+':</b> '+t+'</span></div>').join('')+'</div></div>';
   h+='<div class="yol">'+R.dilimler.map(x=>'<div class="dilim"><div class="ad">'+x.ad+'</div><div class="saat">'+x.saat+'</div><div class="em">'+x.em+'</div><div class="der">'+x.der+'°</div><div class="his">hissedilen '+x.his+'°</div></div>').join('')+'</div>';
   h+='<div class="bolum">Saat saat</div><div class="serit" id="serit">'+R.sat.filter(s=>s.h>=6&&s.h<=21).map(s=>
-    '<div class="saatk'+(s.yolda?' yol-saat':'')+(s.yagar?' yagar':'')+'" data-h="'+s.h+'"><div class="s">'+String(s.h).padStart(2,'0')+'</div><div class="e">'+ikon(s.kod,s.h>=18||s.h<7)+'</div><div class="d">'+Math.round(s.sic)+'°</div><div class="y">'+(s.yagar?(karMi(s.kod)?'kar':'yağmur'):'')+'</div></div>').join('')+'</div>';
+    '<div class="saatk'+(s.yolda?' yol-saat':'')+(s.yagar?' yagar':'')+'" data-h="'+s.h+'"><div class="s">'+String(s.h).padStart(2,'0')+'</div><div class="e">'+ikon(s.kod,s.h>=18||s.h<7)+'</div><div class="d">'+Math.round(s.sic)+'°</div><div class="y">'+(s.yagar?(karMi(s.kod)?'kar ':'')+'%'+Math.round(s.ol||0):((s.ol||0)>=20?'%'+Math.round(s.ol):''))+'</div></div>').join('')+'</div>';
   if(R.ekler.length) h+='<div class="bolum">Bunu da bil</div><div class="ekler">'+R.ekler.map(e=>'<div class="ek">'+e+'</div>').join('')+'</div>';
   document.getElementById('icerik').innerHTML=h;
   const hedef=document.querySelector('.saatk[data-h="'+(SECILI?Math.floor(R.cik):Math.max(6,new Date().getHours()))+'"]'); if(hedef)hedef.scrollIntoView({inline:'start',block:'nearest'});
@@ -353,9 +363,11 @@ function haftaCiz(gs){
     const mn=Math.round(Math.min(...gunlukSat.map(s=>s.sic))), mx=Math.round(Math.max(...gunlukSat.map(s=>s.sic)));
     const semY=R.sem.tur==='evet'||R.sem.tur==='alarm';
     const icl=R.icl.bas.includes('pantolonun altına da')?'Gömlek + pantolon altı içlik':(R.icl.bas.includes('gömleğin altına içlik')?'Gömlek altı içlik':'İçlik gerekmez');
+    const yz=' · %'+R.ihtimal.gun;
     const sem=semY?'☂️ Şemsiye al'+(R.yagan.length?' ('+aralikYazi(araliklar(R.yagan.map(s=>s.h)).slice(0,1))+(araliklar(R.yagan.map(s=>s.h)).length>1?'…':'')+')':''):(R.yagan.length?'🏫 Yağmur okuldayken':'🌂 Şemsiye gerekmez');
+    const semY2=sem+'<span style="color:#7cc7ff;font-weight:700">'+yz+'</span>';
     h+='<div class="hsat'+(semY?' yag':'')+'" onclick="gunSec('+i+')"><div><div class="hg">'+(i===0?'Bugün':i===1?'Yarın':GUNLER[d.getDay()])+'</div><div class="ht">'+d.getDate()+' '+AYLAR[d.getMonth()]+(i>=3?' · uzak gün':'')+'</div></div>'+
-       '<div class="he">'+ikon(enKotu.kod,false)+'</div><div class="hk">'+sem+'<br>🧣 '+icl+(R.bot.evet?'<br>🥾 Su geçirmez bot':'<br>👞 Normal ayakkabı')+(R.tatil.yuzde>=10?'<br>🏫 Okul tatili ihtimali %'+R.tatil.yuzde:'')+'</div><div class="hd">'+mx+'°<small>'+mn+'°</small></div></div>';
+       '<div class="he">'+ikon(enKotu.kod,false)+'</div><div class="hk">'+semY2+'<br>🧣 '+icl+(R.bot.evet?'<br>🥾 Su geçirmez bot':'<br>👞 Normal ayakkabı')+(R.tatil.yuzde>=10?'<br>🏫 Okul tatili ihtimali %'+R.tatil.yuzde:'')+'</div><div class="hd">'+mx+'°<small>'+mn+'°</small></div></div>';
   }
   h+='</div><div class="guven" style="margin-top:12px">Bugün ve yarın: net karar. 3. gün: genelde tutar. Daha uzak günler planlaman için; asıl kararı o günün sabahı burada gör. Bir güne dokun, ayrıntısı açılır.</div>';
   document.getElementById('icerik').innerHTML=h; window.scrollTo(0,0);
@@ -363,7 +375,7 @@ function haftaCiz(gs){
 function durumYaz(t){
   const ts=localStorage.getItem('bh_zaman'); const z=ts?new Date(+ts):null;
   document.getElementById('durum').innerHTML=(t?t+'<br>':'')+(z?'Son güncelleme: '+z.toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'})+' · ':'')+
-   '4 hava modelinin ortak kararı. Bilgiler tahmindir; sistem senin yerine tartıp net söyler.<br><button onclick="yukle(true)">🔄 Yenile</button><button onclick="ayarAc()">⚙️ Ayarlar</button>';
+   '4 hava modelinin ortak kararı. Yüzde, tahmin servisinin kendi yağış olasılığıdır (%70 = benzer 10 durumun 7\'sinde yağar); kesinlik değildir.<br><button onclick="yukle(true)">🔄 Yenile</button><button onclick="ayarAc()">⚙️ Ayarlar</button>';
 }
 async function yukle(zorla){
   // önce kayıtlı veriyi hemen göster
@@ -414,7 +426,7 @@ function demoVeri(){
         H['precipitation_'+m].push(y?1.2+mi*0.1:0); H['weather_code_'+m].push(y?63:(h>=10&&h<=18?3:1));
         H['wind_speed_10m_'+m].push(18); H['wind_gusts_10m_'+m].push(y?45:28);
         const kr=(g===2&&h>=18)||(g===3&&h<=9); H['snowfall_'+m].push(kr?1.1+mi*0.1:0); if(kr){H['weather_code_'+m][H['weather_code_'+m].length-1]=73; H['temperature_2m_'+m][H['temperature_2m_'+m].length-1]=-2; H['precipitation_'+m][H['precipitation_'+m].length-1]=1.0; H['apparent_temperature_'+m][H['apparent_temperature_'+m].length-1]=-7;}});
-      H.precipitation_probability_best_match.push(yagHepsi?85:(yagIki?45:5));}
+      H.precipitation_probability_best_match.push(((g===2&&h>=18)||(g===3&&h<=9))?80:(yagHepsi?85:(yagIki?45:5)));}
     return {hourly:H};};
   return [mk(0),mk(-0.5)];
 }

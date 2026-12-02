@@ -1,7 +1,7 @@
 // Barış'ın Havası — iPhone ana ekran widget'ı (Scriptable uygulaması için)
 // Kurulum: App Store → "Scriptable" (ücretsiz) → + → bu metnin tamamını yapıştır → adı "Barışın Havası"
 // Ana ekran → boş yere basılı tut → + → Scriptable → Orta (veya Küçük) widget → widget'a dokun → Script: "Barışın Havası"
-// Sürüm 4 · 2026-11-30 · bot/ayakkabı · (önceki: v3 2026-11-25) · 4 hava modelinin ortak kararı
+// Sürüm 6 · 2026-12-02 · yağmur ihtimali yüzdesi + okul tatili satırı · (önceki: Sürüm 4 2026-11-30) · 4 hava modelinin ortak kararı
 
 const CIKIS = 8.5;   // evden çıkış (08:30)
 const DONUS = 17;    // okuldan dönüş (17:00)
@@ -11,14 +11,14 @@ const SAC = true;    // saç hassas: en hafif çisentide bile şemsiye
 const SAYFA = "https://baris-ogretmen.github.io/hava-durumu/"; // widget'a dokununca açılan sayfa
 
 const URL = "https://api.open-meteo.com/v1/forecast?latitude=41.0036,40.9826&longitude=28.9034,28.6400" +
-  "&hourly=temperature_2m,apparent_temperature,precipitation_probability,precipitation,weather_code,wind_gusts_10m" +
+  "&hourly=temperature_2m,apparent_temperature,precipitation_probability,precipitation,weather_code,wind_gusts_10m,snowfall" +
   "&timezone=Europe%2FIstanbul&forecast_days=2";
 
 const karMi = k => (k >= 71 && k <= 77) || k === 85 || k === 86;
 const yagisKodu = k => (k >= 51 && k <= 67) || (k >= 80 && k <= 82) || k >= 95 || karMi(k);
 const ss = h => String(Math.floor(h)).padStart(2, "0") + ":" + (h % 1 ? String(Math.round(h % 1 * 60)).padStart(2, "0") : "00");
 
-const DEG = ["temperature_2m", "apparent_temperature", "precipitation_probability", "precipitation", "weather_code", "wind_gusts_10m"];
+const DEG = ["temperature_2m", "apparent_temperature", "precipitation_probability", "precipitation", "weather_code", "wind_gusts_10m", "snowfall"];
 function normalle(o) { // 4 modelin ortak kararı (uygulamayla aynı)
   const h = o.hourly; if (!h || h._n) return o;
   const ms = [...new Set(Object.keys(h).filter(k => k.startsWith("temperature_2m_")).map(k => k.slice(15)))];
@@ -30,7 +30,7 @@ function normalle(o) { // 4 modelin ortak kararı (uygulamayla aynı)
     const vals = ms.map(m => Array.isArray(h[v + "_" + m]) ? h[v + "_" + m][i] : null).filter(x => x != null);
     if (v === "weather_code") { vals.sort((a, b) => a - b); return vals.length ? vals[vals.length >> 1] : 0; }
     return med(vals); }); });
-  ["temperature_2m", "apparent_temperature", "wind_gusts_10m", "precipitation"].forEach(v => { let son = null; out[v] = out[v].map(x => x == null ? (son == null ? 0 : son) : (son = x)); });
+  ["temperature_2m", "apparent_temperature", "wind_gusts_10m", "precipitation", "snowfall"].forEach(v => { let son = null; out[v] = out[v].map(x => x == null ? (son == null ? 0 : son) : (son = x)); });
   out._mm = h.time.map((_, i) => ms.map(m => Array.isArray(h["precipitation_" + m]) ? h["precipitation_" + m][i] : null).filter(x => x != null));
   o.hourly = out; return o;
 }
@@ -93,7 +93,18 @@ function hesapla(v, gunIndex) {
   const okulMm = sat.filter(s => !s.yolda && s.h > CIKIS && s.h < DONUS && s.h >= Math.floor(DONUS) - 4).reduce((t, s) => t + (s.mm || 0), 0);
   const bot = yagan.some(s => s.yolda) || yolMm >= 1.5 || geceMm >= 1 || okulMm >= 1 || minHis <= 0;
   const mont = minHis <= 6 ? "🧥 Kalın mont" : (minHis <= 15 ? "🧥 Montunu al" : (minHis <= 20 ? "🧥 İnce mont" : "Mont gerekmez"));
-  return { gun, sem, icl, mont, bot, sabah, ogle, aksam, yagmurlu: yagan.length > 0 };
+  // Yağmur ihtimali (%): tahmin servisinin saatlik yağış olasılığı; dilimdeki en yüksek saat (uygulamayla aynı)
+  const olMax = arr => arr.length ? Math.round(Math.max(...arr.map(s => s.ol || 0))) : 0;
+  const ih = { gun: olMax(disari), sabah: olMax(sat.filter(s => s.yolda && s.h < 12)), donus: olMax(sat.filter(s => s.yolda && s.h >= 12)) };
+  // Okul tatili olasılığı (uygulamayla aynı hesap): önceki akşam 18:00 → o gün 15:00 arası kar
+  let tatil = 0; const gd = new Date(gun + "T12:00").getDay();
+  if (gd !== 0 && gd !== 6) {
+    const bas = Math.max(0, gunIndex * 24 - 6), son = Math.min(t.length, gunIndex * 24 + 16); let kar = 0, minS = 99, ham = 0;
+    v.forEach(o => { const hh = o.hourly; let k = 0; for (let i = bas; i < son; i++) { k += (hh.snowfall && hh.snowfall[i]) || 0; minS = Math.min(minS, hh.temperature_2m[i]); ham = Math.max(ham, hh.wind_gusts_10m[i] || 0); } kar = Math.max(kar, k); });
+    tatil = kar >= 20 ? 90 : kar >= 10 ? 75 : kar >= 5 ? 50 : kar >= 2 ? 25 : kar >= 0.5 ? 10 : 2;
+    if (kar >= 2 && minS <= -2) tatil += 10; if (kar >= 2 && ham >= 50) tatil += 5; if (kar < 2 && ham >= 90) tatil = Math.max(tatil, 20); tatil = Math.min(95, tatil);
+  }
+  return { gun, sem, icl, mont, bot, sabah, ogle, aksam, yagmurlu: yagan.length > 0, ih, tatil };
 }
 
 async function main() {
@@ -115,7 +126,10 @@ async function main() {
   const ust = w.addText((gi ? "Yarın" : "Bugün") + " · Barış" + (eski ? " · (çevrimdışı)" : ""));
   ust.font = Font.semiboldSystemFont(11); ust.textColor = new Color("#a9bde0");
   w.addSpacer(6);
-  const t1 = w.addText(R.sem); t1.font = Font.boldSystemFont(kucuk ? 13 : 15); t1.textColor = Color.white(); t1.minimumScaleFactor = 0.7; t1.lineLimit = 2;
+  const t1 = w.addText(R.sem + " · %" + R.ih.gun); t1.font = Font.boldSystemFont(kucuk ? 13 : 15); t1.textColor = Color.white(); t1.minimumScaleFactor = 0.7; t1.lineLimit = 2;
+  const tY = w.addText("💧 " + (R.sem.startsWith("🌨️") ? "Kar/yağmur" : "Yağmur") + " ihtimali · sabah %" + R.ih.sabah + " · dönüş %" + R.ih.donus);
+  tY.font = Font.semiboldSystemFont(kucuk ? 10 : 12); tY.textColor = new Color("#7cc7ff"); tY.minimumScaleFactor = 0.6; tY.lineLimit = 1;
+  if (R.tatil >= 10) { const tT = w.addText("🏫 Okul tatili ihtimali %" + R.tatil); tT.font = Font.boldSystemFont(kucuk ? 11 : 13); tT.textColor = new Color(R.tatil >= 60 ? "#fca5a5" : "#fcd34d"); tT.minimumScaleFactor = 0.6; tT.lineLimit = 1; }
   w.addSpacer(4);
   const t2 = w.addText(R.icl); t2.font = Font.boldSystemFont(kucuk ? 13 : 15); t2.textColor = Color.white(); t2.minimumScaleFactor = 0.7; t2.lineLimit = 2;
   w.addSpacer();
