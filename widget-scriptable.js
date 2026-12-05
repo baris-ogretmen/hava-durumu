@@ -1,7 +1,7 @@
 // Barış'ın Havası — iPhone ana ekran widget'ı (Scriptable uygulaması için)
 // Kurulum: App Store → "Scriptable" (ücretsiz) → + → bu metnin tamamını yapıştır → adı "Barışın Havası"
 // Ana ekran → boş yere basılı tut → + → Scriptable → Orta (veya Küçük) widget → widget'a dokun → Script: "Barışın Havası"
-// Sürüm 6 · 2026-12-02 · yağmur ihtimali yüzdesi + okul tatili satırı · (önceki: Sürüm 4 2026-11-30) · 4 hava modelinin ortak kararı
+// Sürüm 7 · 2026-12-05 · şemsiye türü (büyük/normal) · (önceki: Sürüm 6 2026-12-02) · 4 hava modelinin ortak kararı
 
 const CIKIS = 8.5;   // evden çıkış (08:30)
 const DONUS = 17;    // okuldan dönüş (17:00)
@@ -104,7 +104,16 @@ function hesapla(v, gunIndex) {
     tatil = kar >= 20 ? 90 : kar >= 10 ? 75 : kar >= 5 ? 50 : kar >= 2 ? 25 : kar >= 0.5 ? 10 : 2;
     if (kar >= 2 && minS <= -2) tatil += 10; if (kar >= 2 && ham >= 50) tatil += 5; if (kar < 2 && ham >= 90) tatil = Math.max(tatil, 20); tatil = Math.min(95, tatil);
   }
-  return { gun, sem, icl, mont, bot, sabah, ogle, aksam, yagmurlu: yagan.length > 0, ih, tatil };
+  // Şemsiye türü (uygulamayla aynı): büyük-kaliteli mi, normal (katlanır) mı, gerek yok mu
+  const yolYag = yagan.filter(s => s.yolda || s.h === Math.floor(DONUS) - 1 || s.h === Math.ceil(CIKIS + 1)), yolMm2 = yolYag.reduce((t, s) => t + (s.mm || 0), 0), yolEnMm = yolYag.length ? Math.max(...yolYag.map(s => s.mm || 0)) : 0;
+  const hamleMax = Math.max(...disari.map(s => s.hamle || 0)), yolIh = Math.max(ih.sabah, ih.donus);
+  const kar = yagan.some(s => karMi(s.kod));
+  let semTur;
+  if (!yagan.length) semTur = yolIh >= 30 ? "🌂 Normal şemsiye" : "";
+  else if (!yolYag.length) semTur = "🌂 Normal şemsiye";
+  else if (kar || yolEnMm >= 2 || hamleMax >= 40 || yolMm2 >= 3 || yolYag.length >= 3) semTur = "☂️ Büyük şemsiye";
+  else semTur = "🌂 Normal şemsiye";
+  return { gun, sem, icl, mont, bot, sabah, ogle, aksam, yagmurlu: yagan.length > 0, ih, tatil, semTur };
 }
 
 async function main() {
@@ -133,7 +142,7 @@ async function main() {
   w.addSpacer(4);
   const t2 = w.addText(R.icl); t2.font = Font.boldSystemFont(kucuk ? 13 : 15); t2.textColor = Color.white(); t2.minimumScaleFactor = 0.7; t2.lineLimit = 2;
   w.addSpacer();
-  const t3 = w.addText(R.mont + (R.bot ? " · 🥾 Bot" : " · 👞 Ayakkabı") + " · 🌡️ " + R.sabah + "° / " + R.ogle + "° / " + R.aksam + "°");
+  const t3 = w.addText((R.semTur ? R.semTur + " · " : "") + R.mont + (R.bot ? " · 🥾 Bot" : " · 👞 Ayakkabı") + " · 🌡️ " + R.sabah + "° / " + R.ogle + "° / " + R.aksam + "°");
   t3.font = Font.mediumSystemFont(kucuk ? 10 : 12); t3.textColor = new Color("#d7e4ff"); t3.minimumScaleFactor = 0.6; t3.lineLimit = 1;
 
   w.refreshAfterDate = new Date(Date.now() + 30 * 60 * 1000); // ~30 dk'da bir yenile (iOS kendi takvimine göre)
